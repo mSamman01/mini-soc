@@ -1,0 +1,5 @@
+# Most files here end up on Linux VMs, so keep Linux (LF) line endings, even on Windows
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.gif binary

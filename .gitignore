@@ -1,0 +1,28 @@
+# --- Secrets: never commit ---
+secrets.env
+*.env
+!*.example.env
+*.key
+*.pem
+*.crt
+*.p12
+*.pfx
+api_keys*
+
+# --- Evidence and exports that may contain sensitive data ---
+evidence/
+exports/
+*.zip
+*.pcap
+*.pcapng
+
+# --- VM files ---
+*.ova
+*.vdi
+*.vmdk
+
+# --- OS and editor noise ---
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
