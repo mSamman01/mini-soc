@@ -87,7 +87,7 @@ flowchart LR
 - **DHCP moves to .150–.254**, so VirtualBox's DHCP server can never hand out .105 or another lab address. DHCP stays on for temporary VMs.
 - **NAT adapters** stay on each VM for outbound updates, threat-intel feeds and API lookups. No VM has any port forwarding (checked 2026-11-22).
 - **During attacks**, unplug the NAT adapter on Kali and the victim, so attack traffic can't leave the lab: `VBoxManage controlvm "<vm>" setlinkstate1 off`. The EICAR test file is served from Kali, not downloaded from the internet.
-- **Every VM uses UTC**, so timelines and time-to-detect line up.
+- **Every VM uses UTC**, and every lab VM gets its time from the Wazuh VM (chrony NTP server, UDP 123), so timelines and time-to-detect line up even with the NAT adapters unplugged.
 
 **Ports** (only reachable from the host-only network):
 
@@ -96,6 +96,7 @@ flowchart LR
 | 192.168.56.105 | 443 | Wazuh dashboard |
 | 192.168.56.105 | 1514 / 1515 | Agent events / agent enrollment |
 | 192.168.56.105 | 55000 | Wazuh API (Shuffle uses it for active response) |
+| 192.168.56.105 | 123/udp | Lab NTP server (chrony) |
 | 192.168.56.20 | 3443 | Shuffle UI and webhooks |
 | 192.168.56.20 | 8443 | MISP |
 | 192.168.56.20 | 9443 | DFIR-IRIS |
@@ -149,7 +150,7 @@ We settle the exact run plan for each scenario after measuring real RAM use in m
 
 | Tool | What we install | Why |
 |---|---|---|
-| Wazuh | Upgrade 4.14.8 → 4.14.9 or newer, before milestone 1 | 4.14.9 (14 Oct 2026) fixes issues in wazuh-remoted and wazuh-authd |
+| Wazuh | **Done 2026-11-23:** upgraded 4.14.8 → 4.14.10 (released 5 Nov 2026). The packages are held, so apt can't upgrade them by accident | 4.14.9 (14 Oct 2026) fixes issues in wazuh-remoted and wazuh-authd and adds compiler hardening to the Linux binaries |
 | Suricata | Latest 8.0.x from the official OISF PPA | Suricata 7 is end of life, and the 2026 releases of 8.0 fixed many CVEs |
 | MISP | Latest official misp-docker images | The default login is `admin@admin.test` / `admin`, so change it at first login. Lower the worker counts (5 of each by default) to save RAM |
 | DFIR-IRIS | v2.4.29, the latest stable (10 Aug 2026). Not 2.4.26, and not the 2.5.0 beta | 2.4.26 has stored-XSS CVEs (CVE-2026-16969, CVE-2026-18360, CVE-2026-18361). Versions before 2.4.28 have file-upload and GraphQL authorization CVEs. The 2.4.29 notes say it fixes "a set of security vulnerabilities" but don't name them, so we re-check the GitHub advisories at milestone 3. Mitigations: one analyst account, reachable only on the host-only network |
@@ -184,6 +185,7 @@ MiniSOC/
 ├── wazuh/
 │   ├── manager/                # ossec.conf snippets, local rules, integrations, systemd override
 │   └── agents/
+├── lab-vms/                    # aegis-victim and Kali network configs
 ├── suricata/                   # suricata.yaml changes, local.rules
 ├── tools-vm/
 │   ├── shuffle/                # docker-compose.yml, .env.example
@@ -200,6 +202,7 @@ MiniSOC/
 
 ## 9. Safety guardrails
 
+- **Accepted risk:** Kali keeps its default `kali`/`kali` login, because it's a lab machine on the host-only network only. Compensating control: Kali's SSH only accepts that user from the laptop (192.168.56.1).
 - **The only attack target is aegis-victim (192.168.56.30).** Confirm the IP before every attack. Never scan the whole /24, because it includes the laptop.
 - **Windows Firewall:** at milestone 1, check that Windows treats the VirtualBox host-only adapter as a Public network, which blocks inbound connections.
 - **Active response** runs only on agent 002 (the victim), never on agent 001 (the laptop), and only after I approve it in Shuffle.

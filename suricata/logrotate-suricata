@@ -1,0 +1,17 @@
+# Installed on aegis-victim at /etc/logrotate.d/suricata
+# Mini SOC: keep Suricata's logs from filling the victim's 13 GB disk.
+# copytruncate means Suricata doesn't need a signal to reopen its files. The Wazuh agent
+# notices the truncation and keeps reading eve.json from the start.
+# su: /var/log/suricata is group-writable by suricata, so logrotate refuses to rotate
+# there as root unless it is told to act as that user.
+/var/log/suricata/*.log /var/log/suricata/*.json {
+    daily
+    maxsize 200M
+    rotate 3
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    su suricata suricata
+}
