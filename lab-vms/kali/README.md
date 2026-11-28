@@ -6,6 +6,22 @@
 | NAT | eth0 (unplug it during attacks: `VBoxManage controlvm "<vm>" setlinkstate1 off`) |
 | RAM | 1 GB, boots to the console (no desktop) |
 | Login | kali / kali (accepted risk, lab only). SSH only allows it from the laptop (192.168.56.1). See `sshd_config.d/10-lab.conf` |
+| Lab MAC (eth1) | `08:00:27:12:e0:84` |
+| Time | From 192.168.56.105 via systemd-timesyncd (`timesyncd/minisoc.conf`). Timezone America/New_York, so Kali's own logs show local time, 5 h behind UTC |
+
+## Time sync (fixed 2026-11-28)
+
+The VirtualBox Guest Additions service declares `Conflicts=systemd-timesyncd.service`, so systemd dropped timesyncd at every boot and Kali drifted about 9 s. Guest Additions are masked so timesyncd can run (details: [incident](../../docs/incidents/2026-11-28-kali-clock.md)):
+
+```bash
+sudo systemctl mask --now virtualbox-guest-utils
+sudo systemctl enable --now systemd-timesyncd
+```
+
+- The first sync comes about 2 minutes after boot. Before an attack, `timedatectl` must show `System clock synchronized: yes`.
+- Trade-off: no VirtualBox shared folders or guest properties on Kali.
+- Undo: `sudo systemctl unmask virtualbox-guest-utils && sudo systemctl start virtualbox-guest-utils`.
+- **Use the snapshot `lab-ready-2026-11-28`.** The older `lab-ready-2026-11-23` predates the NTP fixes.
 
 ## Fixed IP (NetworkManager)
 

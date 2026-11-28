@@ -1,0 +1,49 @@
+<!-- Mini SOC: alert when a Suricata event involves an IP on MISP's indicator list.
+     The list etc/lists/misp-ip is built by /usr/local/sbin/misp-cdb-export from MISP's
+     published, IDS-flagged IP attributes, with MISP's warning lists applied.
+     Levels (2026-11-28): 12 = MISP indicator + Suricata signature on the same event,
+     10 = MISP indicator, 5 = a record that repeats one already alerted on (kept as context). -->
+<group name="misp,threat_intel,">
+
+  <rule id="100200" level="10">
+    <if_group>suricata</if_group>
+    <list field="src_ip" lookup="address_match_key">etc/lists/misp-ip</list>
+    <description>MISP IOC match: source IP $(src_ip) is a known indicator (Suricata $(event_type) to $(dest_ip))</description>
+  </rule>
+
+  <rule id="100201" level="10">
+    <if_group>suricata</if_group>
+    <list field="dest_ip" lookup="address_match_key">etc/lists/misp-ip</list>
+    <description>MISP IOC match: destination IP $(dest_ip) is a known indicator (Suricata $(event_type) from $(src_ip))</description>
+  </rule>
+
+  <!-- Two independent signals on one event: keep the signature name in the title -->
+  <rule id="100202" level="12">
+    <if_sid>100200,100201</if_sid>
+    <field name="event_type">^alert$</field>
+    <description>MISP IOC + Suricata signature: $(alert.signature) ($(src_ip) to $(dest_ip))</description>
+  </rule>
+
+  <!-- A file record repeats the HTTP/SMB/FTP/SMTP record of the same transfer -->
+  <rule id="100203" level="5">
+    <if_sid>100200,100201</if_sid>
+    <field name="event_type">^fileinfo$</field>
+    <description>MISP IOC match, file record: $(fileinfo.filename) ($(src_ip) to $(dest_ip))</description>
+  </rule>
+
+  <!-- A flow summary repeats the protocol record (http, tls, ssh...) that already alerted -->
+  <rule id="100204" level="5">
+    <if_sid>100200,100201</if_sid>
+    <field name="event_type">^flow$</field>
+    <field name="app_proto">\w</field>
+    <description>MISP IOC match, flow summary of a $(app_proto) connection ($(src_ip) to $(dest_ip))</description>
+  </rule>
+
+  <!-- ...unless Suricata could not identify the protocol: then the flow summary is the only record -->
+  <rule id="100205" level="10">
+    <if_sid>100204</if_sid>
+    <field name="app_proto">^failed$</field>
+    <description>MISP IOC match: unidentified protocol between $(src_ip) and $(dest_ip) (Suricata flow)</description>
+  </rule>
+
+</group>

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# misp-cdb-export: build Wazuh's CDB list of MISP IP indicators (Mini SOC lab)
+# Usage: misp-cdb-export [--restart]   (--restart: restart wazuh-manager if the list changed)
+set -euo pipefail
+
+MISP=https://192.168.56.20:8443
+CERT=/etc/minisoc/misp-cert.pem
+HEADERS=/etc/minisoc/misp-export.headers
+LIST=/var/ossec/etc/lists/misp-ip
+QUERY='{"returnFormat":"text","type":["ip-src","ip-dst"],"to_ids":1,"enforceWarninglist":1}'
+
+tmp=$(mktemp); trap 'rm -f "$tmp" "$tmp.cdb"' EXIT
+
+# 1. Download the indicators (stops on any HTTP or certificate error)
+curl -sS --fail --max-time 120 --cacert "$CERT" -H @"$HEADERS" -d "$QUERY" "$MISP/attributes/restSearch" -o "$tmp"
+
+# 2. Never replace a good list with an empty or broken one
+lines=$(grep -c . "$tmp" || true)
+if [ "$lines" -lt 1 ] || grep -q '[{<]' "$tmp"; then
+  echo "export looks wrong ($lines lines); keeping the old list" >&2; exit 1
+fi
+
+# 3. Convert to Wazuh CDB format "ip:misp"; ranges become trailing-dot prefixes; IPv6 is skipped
+awk -F'/' '
+  /:/              { skipped++; next }
+  NF==1            { print $1 ":misp"; next }
+  $2==24           { split($1,o,"."); print o[1]"."o[2]"."o[3]".:misp"; next }
+  $2==16           { split($1,o,"."); print o[1]"."o[2]".:misp"; next }
+  $2==8            { split($1,o,"."); print o[1]".:misp"; next }
+  $2>16 && $2<24   { split($1,o,"."); n=2^(24-$2); for (i=0;i<n;i++) print o[1]"."o[2]"."(o[3]+i)".:misp"; next }
+                   { skipped++ }
+  END { if (skipped) print skipped " value(s) skipped (IPv6 or unsupported range)" > "/dev/stderr" }
+' "$tmp" | sort -u > "$tmp.cdb"
+
+# 4. Replace the list only if it changed
+if [ -f "$LIST" ] && cmp -s "$tmp.cdb" "$LIST"; then
+  echo "no change ($(wc -l < "$LIST") entries)"; exit 0
+fi
+install -o wazuh -g wazuh -m 660 "$tmp.cdb" "$LIST"
+echo "list updated: $(wc -l < "$LIST") entries from $lines MISP values"
+if [ "${1:-}" = "--restart" ]; then systemctl restart wazuh-manager && echo "wazuh-manager restarted"; fi

@@ -39,6 +39,15 @@ Appended to the victim agent's `/var/ossec/etc/ossec.conf` (backup: `ossec.conf.
 
 The Wazuh manager's built-in Suricata decoder and rules handle the events. In the dashboard, filter on `rule.groups:suricata`.
 
+## What eve.json contains
+
+The EVE log keeps the default event types: `alert`, `anomaly`, `http`, `dns`, `tls`, `fileinfo`, `ssh`, `flow`, `stats` and most other protocols (`frame`, `arp` and `pgsql` are off). This matters for threat intelligence: Wazuh's MISP rules can match *any* connection to a known-bad IP, not only those that also trigger a signature. One HTTP connection gives several records with the same `flow_id` (`http`, `fileinfo`, and `flow` once the connection times out, plus `alert` if a signature fires). Milestone 2 sets their levels; see [docs/m2-threat-intel.md](../docs/m2-threat-intel.md).
+
+## After a boot
+
+- **Suricata needs about 3½ minutes to load its 53,593 rules** before it writes anything, although systemd already shows it as `active`. Before a test, check that eve.json is growing: run `sudo stat -c '%s bytes, modified %y' /var/log/suricata/eve.json` twice, 20 s apart.
+- **logrotate can run at boot** when a daily rotation is due (seen on 2026-11-28). With `copytruncate`, it empties eve.json, and Suricata keeps writing to the same file. To check that Suricata is writing to the current file: `sudo ls -l /proc/$(systemctl show suricata -p MainPID --value)/fd | grep log/suricata` must show `eve.json`, not `eve.json.1` and not `(deleted)`.
+
 ## Measured
 
 - **RAM:** Suricata uses 449 MB RSS with 53,593 rules and the `low` detection profile. 643 MB is still available on the 1.5 GB VM.

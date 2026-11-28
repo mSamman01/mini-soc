@@ -1,0 +1,6 @@
+misp-docker commit 88e90bf (2026-11-19) Bump misp-core
+CONTAINER                  REPOSITORY                            TAG                 PLATFORM            IMAGE ID            SIZE                CREATED
+misp-docker-db-1           ghcr.io/mariadb/mariadb               10.11               linux/amd64         95e22697a7e4        456MB               4 days ago
+misp-docker-misp-core-1    ghcr.io/misp/misp-docker/misp-core    v2.5.52             linux/amd64         33627106f496        2.33GB              8 days ago
+misp-docker-misp-nginx-1   ghcr.io/misp/misp-docker/misp-nginx   v2.5.52             linux/amd64         4c1c78e634b5        276MB               8 days ago
+misp-docker-redis-1        ghcr.io/valkey-io/valkey              7.2                 linux/amd64         edf27a750238        162MB               10 days ago

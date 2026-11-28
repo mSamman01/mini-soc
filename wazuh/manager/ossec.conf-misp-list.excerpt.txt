@@ -1,0 +1,5 @@
+273-    <list>etc/lists/malicious-ioc/malicious-ip</list>
+274-    <list>etc/lists/malicious-ioc/malicious-domains</list>
+275:    <list>etc/lists/misp-ip</list>
+276-
+277-    <!-- User-defined ruleset -->

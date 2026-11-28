@@ -1,0 +1,31 @@
+# Mini SOC lab changes to the official misp-docker compose file.
+# Docker Compose merges this file with docker-compose.yml automatically.
+services:
+  misp-core:
+    # Don't wait for misp-modules: the lab doesn't run it (enrichment happens in Shuffle)
+    depends_on: !override
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    # entrypoint.sh reads these (default 5 each), but the official compose file doesn't pass them in
+    environment:
+      - "NUM_WORKERS_DEFAULT=${NUM_WORKERS_DEFAULT:-1}"
+      - "NUM_WORKERS_PRIO=${NUM_WORKERS_PRIO:-1}"
+      - "NUM_WORKERS_EMAIL=${NUM_WORKERS_EMAIL:-1}"
+      - "NUM_WORKERS_UPDATE=${NUM_WORKERS_UPDATE:-1}"
+      - "NUM_WORKERS_CACHE=${NUM_WORKERS_CACHE:-1}"
+    # The first start took ~23 minutes under Hyper-V; don't count failed checks during the first 30
+    healthcheck:
+      start_period: 30m
+
+  misp-nginx:
+    # Publish HTTPS only, and only on the lab network address
+    ports: !override
+      - "192.168.56.20:8443:8443"
+
+  # Not run in the lab. Start them only with: docker compose --profile optional up -d
+  misp-modules:
+    profiles: ["optional"]
+  mail:
+    profiles: ["optional"]

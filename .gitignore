@@ -26,3 +26,7 @@ Thumbs.db
 desktop.ini
 .DS_Store
 .vscode/
+
+# --- Mini SOC additions (milestone 2) ---
+*.headers
+_incoming/

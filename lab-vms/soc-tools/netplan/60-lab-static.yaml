@@ -1,0 +1,9 @@
+# Mini SOC lab: fixed host-only IP for soc-tools. enp0s3 (NAT) stays on DHCP.
+network:
+  version: 2
+  ethernets:
+    enp0s8:
+      dhcp4: false
+      dhcp6: false
+      addresses:
+        - 192.168.56.20/24

@@ -62,3 +62,5 @@ Each VM's clock was compared with the Wazuh VM's clock, using the `Date:` header
 | Kali | 192.168.56.105 | -1.8 ms | 15:45:57 = 15:45:57 |
 
 `chronyc clients` on the Wazuh VM lists 192.168.56.30 and 192.168.56.40. Clocks now stay in sync with the NAT adapters unplugged. Snapshots taken while a VM is powered off are still preferred, because they don't pause the clock at all.
+
+**Update (2026-11-28):** on Kali, this fix only lasted until its next reboot. The VirtualBox Guest Additions service declares a conflict with timesyncd, so systemd dropped timesyncd at every boot. It was found during milestone 2 (Kali was about 9 s slow) and fixed for good by masking the Guest Additions service. See [incidents/2026-11-28-kali-clock.md](incidents/2026-11-28-kali-clock.md). The victim was never affected.

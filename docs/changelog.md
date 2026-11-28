@@ -24,4 +24,50 @@ Every change made to the lab, so any change can be explained and undone. Times a
 | 2026-11-23 | aegis-victim | `/etc/logrotate.d/suricata`: daily or at 200 MB, keep 3, `copytruncate`, `su suricata suricata` (file: [suricata/logrotate-suricata](../suricata/logrotate-suricata)) | Stops eve.json filling the 13 GB disk | Delete the file |
 | 2026-11-23 | aegis-victim | The Wazuh agent now reads `/var/log/suricata/eve.json` as JSON (block appended to `ossec.conf`, backup `ossec.conf.bak-2026-11-23`) | Suricata's alerts reach Wazuh | Restore the backup, then restart `wazuh-agent` |
 | 2026-11-24 | Wazuh-SOC | Installed chrony 4.5, which replaced systemd-timesyncd, as the lab NTP server: `allow 192.168.56.0/24`, `local stratum 10` (file: [wazuh/manager/chrony](../wazuh/manager/chrony/minisoc.conf)) | The victim was 25 s behind and Kali 7 s, which broke the alert timeline and time-to-detect. Live snapshots pause the clock, and NTP can't correct it while the NAT adapter is unplugged | `sudo apt purge chrony && sudo apt install systemd-timesyncd` |
-| 2026-11-24 | aegis-victim, Kali | `systemd-timesyncd` now uses `NTP=192.168.56.105` with an empty `FallbackNTP=` (`/etc/systemd/timesyncd.conf.d/minisoc.conf`). Checked: offsets of -0.4 ms and -1.8 ms | One time source for the whole lab, which works with the internet unplugged | Delete the file, then restart systemd-timesyncd |
+| 2026-11-24 | aegis-victim, Kali | `systemd-timesyncd` now uses `NTP=192.168.56.105` with an empty `FallbackNTP=` (`/etc/systemd/timesyncd.conf.d/minisoc.conf`). Checked: offsets of -0.4 ms and -1.8 ms. **On Kali this only lasted until its next reboot; fixed for good on 2026-11-28** (below) | One time source for the whole lab, which works with the internet unplugged | Delete the file, then restart systemd-timesyncd |
+
+## Milestone 2: threat intelligence (MISP)
+
+Results: [m2-threat-intel.md](m2-threat-intel.md). These rows use the date of the work session; work done after midnight in Riyadh (UTC+3) can fall on the previous day in UTC.
+
+| Date | System | Change | Why | Rollback |
+|---|---|---|---|---|
+| 2026-11-25 | VirtualBox (laptop) | Created the VM `soc-tools`: Ubuntu 24.04 64-bit, 4 vCPU, 2048 MB, UTC clock, NAT + host-only, 60 GB growing disk with discard | Home for MISP, DFIR-IRIS, Shuffle and Velociraptor | `VBoxManage unregistervm soc-tools --delete`, then remove agent 003 on the manager |
+| 2026-11-25 | soc-tools | Ubuntu Server 24.04.5 (LVM expanded, OpenSSH, no snaps), fully updated | A clean, patched base | Rebuild, or restore a snapshot |
+| 2026-11-25 | soc-tools | Fixed IP 192.168.56.20 on enp0s8, DHCP off (`/etc/netplan/60-lab-static.yaml`, file: [lab-vms/soc-tools](../lab-vms/soc-tools/netplan/60-lab-static.yaml)) | A fixed address for the tools | Delete the file, then `sudo netplan apply` |
+| 2026-11-25 | soc-tools | Time from 192.168.56.105 only (`/etc/systemd/timesyncd.conf.d/60-lab-ntp.conf`, file: [lab-vms/soc-tools](../lab-vms/soc-tools/timesyncd/60-lab-ntp.conf)) | One time source for the whole lab | Delete the file, then restart systemd-timesyncd |
+| 2026-11-25 | soc-tools | Wazuh agent 4.14.10 (held), agent 003 | Monitor the tools VM too | Purge the package; `manage_agents -r 003` on the manager |
+| 2026-11-25 | Wazuh-SOC | **Mistake:** a timesyncd drop-in meant for soc-tools was created here, and removed minutes later | Commands pasted into the wrong SSH window | Already undone |
+| 2026-11-25 | Laptop | `ssh-keygen -R 192.168.56.152` (backup `known_hosts.old`) | Avoid a false host-key warning later | Restore `known_hosts.old` |
+| 2026-11-25 | soc-tools | Snapshot `baseline-2026-11-25` | Known-good state before Docker | — |
+| 2026-11-25 | soc-tools | Docker 29.10.1 + Compose v5.8.0 from Docker's repository; container logs limited to 3 × 10 MB (`/etc/docker/daemon.json`, file: [tools-vm/docker](../tools-vm/docker/daemon.json)) | The container runtime for the tools | Restore `baseline-2026-11-25` |
+| 2026-11-25 | soc-tools | Snapshot `docker-ready-2026-11-25` | Known-good state before MISP | — |
+| 2026-11-25 | VirtualBox (laptop) | soc-tools RAM 2048 → 2560 MB | Room for MISP's containers | Power off, then `VBoxManage modifyvm soc-tools --memory 2048` |
+| 2026-11-25 | soc-tools | Cloned misp-docker to `/opt/misp-docker` (commit `88e90bf`) | The official MISP deployment | `docker compose down -v`, then delete the folder |
+| 2026-11-26 | soc-tools | `.env` (mode 600) and `docker-compose.override.yml` (files: [tools-vm/misp](../tools-vm/misp/README.md); the `.env` only as `misp.example.env`, without secrets) | Pin the version, publish on .20 only, secrets, sizing | Delete both files |
+| 2026-11-26 | soc-tools | Pulled the images and started MISP (volumes `mysql_data`, `cache_data`) | Run MISP | `docker compose down -v`, or restore `docker-ready-2026-11-25` |
+| 2026-11-26 | soc-tools | Override: pass `NUM_WORKERS_*` into misp-core; health-check `start_period: 30m` | misp-core started 5 workers per queue; its first start took about 23 minutes, longer than the 60 s grace period | Remove those lines, then `docker compose up -d` |
+| 2026-11-26 | soc-tools | Self-signed TLS certificate and key in `/opt/misp-docker/ssl` (`key.pem` root:101, mode 640) | HTTPS for MISP | Delete both files |
+| 2026-11-26 | MISP | `Security.check_sec_fetch_site_header` true | Mitigates CVE-2026-54359 (an insecure default) | Set it back to false |
+| 2026-11-26 | MISP | Test event #1 created and deleted | Checked that forms still work with the setting above | — |
+| 2026-11-26 | soc-tools | `gpasswd -d labadmin lxd` | Membership of `lxd` is a root-equivalent side door | `gpasswd -a labadmin lxd` |
+| 2026-11-26 | soc-tools | Snapshot `misp-ready-2026-11-26` | Known-good state before the feeds | — |
+| 2026-11-27 | Wazuh-SOC | Resumed from `Paused`, then reset; no configuration changed | Recovery from a hang at startup ([incident](incidents/2026-11-27-wazuh-hang.md)) | — |
+| 2026-11-27 | MISP | `Plugin.Enrichment_services_enable`, `…Import…`, `…Export…`, `…Action…` false | misp-modules isn't run | Set them back to true |
+| 2026-11-27 | MISP | `MISP.disable_emailing` true (`--force`) | No mail server in the lab | Set it back to false |
+| 2026-11-27 | MISP | Loaded the feed catalogue; enabled and fetched Feodo IP Blocklist and The Botvrij.eu Data (*Your organisation only*); later set Feodo to auto-publish and published its event 437 | Threat intelligence; the plain-text export only includes published events | Disable the feeds and delete their events |
+| 2026-11-27 | MISP | Test event 438: `ip-dst 192.168.56.40` (Kali), IDS flag on, published | A known indicator to test with | Delete event 438 |
+| 2026-11-27 | MISP | Enabled warning lists 225, 220, 213, 209, 169, 168, 167, 77, 47 (227, 150 and 76 enabled, then disabled again) | Keep known-good values out of the export | Disable them |
+| 2026-11-27 | MISP | User `wazuh-export@minisoc.test` (Read Only) and its API key (read-only, Allowed IPs 192.168.56.105, expires 2027-06-01) | A least-privilege service account for the export | Delete the key and the user |
+| 2026-11-27 | Wazuh-SOC | `/etc/minisoc/` (755) with `misp-cert.pem` (644) and `misp-export.headers` (600, holds the API key) | MISP's certificate and the key for the export. Neither is in the repo | `sudo rm -r /etc/minisoc` |
+| 2026-11-27 | Wazuh-SOC | `/usr/local/sbin/misp-cdb-export` (755) (file: [wazuh/manager/scripts](../wazuh/manager/scripts/misp-cdb-export)) | Builds the MISP CDB list | Delete it |
+| 2026-11-27 | Wazuh-SOC | CDB list `/var/ossec/etc/lists/misp-ip` (wazuh:wazuh, 660); `<list>etc/lists/misp-ip</list>` added to `ossec.conf` (backup `ossec.conf.bak-misp-2026-11-27`) | MISP's indicators inside Wazuh | Restore the backup, delete the list, restart the manager |
+| 2026-11-27 | Wazuh-SOC | `/var/ossec/etc/rules/misp_ioc_rules.xml` (wazuh:wazuh, 660) with rules 100200 and 100201 | Alert on MISP indicator matches | Delete the file, restart the manager |
+| 2026-11-27 | Wazuh-SOC | `misp-cdb-export.service` and `.timer` in `/etc/systemd/system/`, timer enabled (files: [wazuh/manager/systemd](../wazuh/manager/systemd/misp-cdb-export.timer)) | Refresh the list daily | `systemctl disable --now misp-cdb-export.timer`, delete both files, `daemon-reload` |
+| 2026-11-27 | soc-tools, Wazuh-SOC | Snapshots `misp-feeds-2026-11-27` and `misp-cdb-2026-11-27`, powered off | Known-good states before the real-traffic test | — |
+| 2026-11-28 | aegis-victim | Snapshot `pre-5f-2026-11-28`, powered off | Rollback point before the real-traffic test | — |
+| 2026-11-28 | Kali | `systemctl mask --now virtualbox-guest-utils`, then `systemctl enable --now systemd-timesyncd` | guest-utils declares `Conflicts=systemd-timesyncd.service`, so timesyncd was dropped at every boot and Kali ran about 9 s slow ([incident](incidents/2026-11-28-kali-clock.md)) | `sudo systemctl unmask virtualbox-guest-utils && sudo systemctl start virtualbox-guest-utils` (this stops timesyncd) |
+| 2026-11-28 | Wazuh-SOC | Rules 100202 (level 12), 100203 (5), 100204 (5) and 100205 (10) added; 100200 and 100201 unchanged; backup `misp_ioc_rules.xml.bak-2026-11-28`; sha256 `0d3a7435…a148c7`; manager restarted (file: [wazuh/manager/rules](../wazuh/manager/rules/misp_ioc_rules.xml)) | The Suricata signature name back in the title; 2 actionable alerts per connection instead of 4 | Restore the backup, `wazuh-analysisd -t`, restart the manager |
+| 2026-11-28 | Wazuh-SOC | Test sets `5f-real-events.jsonl` and `misp-logtest-5f.jsonl` in `/home/wazuh` (copies: [wazuh/manager/tests](../wazuh/manager/tests/README.md)) | Repeatable tests for the MISP rules | Delete the files |
+| 2026-11-28 | Kali, Wazuh-SOC | Snapshots `lab-ready-2026-11-28` and `misp-rules-2026-11-28`, powered off | Keep the clock fix and the new rules | — |
+| 2026-11-29 | Wazuh-SOC, soc-tools | Copies of the repo files in `~/m2-export` on both VMs | Collected for this commit and checked for secrets | `rm -r ~/m2-export` |
