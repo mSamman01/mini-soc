@@ -5,7 +5,7 @@
 # Examples (stop order: Kali, the victim, soc-tools, Wazuh last):
 #   Stop-LabVM "kali-linux-2026.3-virtualbox-amd64" "kali@192.168.56.40" "lab-ready-2026-11-28" "Clock fix in place"
 #   Stop-LabVM "aegis-victim" "labadmin@192.168.56.30"                      # no snapshot
-#   Stop-LabVM "Wazuh-SOC" "wazuh@192.168.56.105" "misp-rules-2026-11-28" "MISP rules 100200-100205"
+#   Stop-LabVM "Wazuh-SOC" "msamman@192.168.56.105" "misp-rules-2026-11-28" "MISP rules 100200-100205"
 #
 # SSH asks for the password, then sudo asks for it again. The snapshot is taken only if the VM
 # really reached "poweroff" within 5 minutes.

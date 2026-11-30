@@ -1,0 +1,103 @@
+{
+  "timestamp": "2026-11-28T00:17:42.490+0000",
+  "rule": {
+    "level": 12,
+    "id": "100202",
+    "firedtimes": 1,
+    "description": "MISP IOC + Suricata signature: ET HUNTING curl User-Agent to Dotted Quad (192.168.56.30 to 192.168.56.40)",
+    "groups": [
+      "misp",
+      "threat_intel"
+    ]
+  },
+  "agent": {
+    "id": "002",
+    "name": "aegis-victim",
+    "ip": "192.168.56.30"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "TEST-m3-misp-path",
+  "decoder": {
+    "name": "json"
+  },
+  "data": {
+    "timestamp": "2026-11-28T00:17:42.490232+0000",
+    "flow_id": 1710034085832626,
+    "in_iface": "enp0s8",
+    "event_type": "alert",
+    "src_ip": "192.168.56.30",
+    "src_port": 50740,
+    "dest_ip": "192.168.56.40",
+    "dest_port": 8080,
+    "proto": "TCP",
+    "ip_v": 4,
+    "pkt_src": "wire/pcap",
+    "metadata": {
+      "flowbits": [
+        "http.dottedquadhost"
+      ]
+    },
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 2034567,
+      "rev": 1,
+      "signature": "ET HUNTING curl User-Agent to Dotted Quad",
+      "category": "Potentially Bad Traffic",
+      "severity": 2,
+      "metadata": {
+        "attack_target": [
+          "Client_Endpoint"
+        ],
+        "confidence": [
+          "Medium"
+        ],
+        "created_at": [
+          "2021_12_01"
+        ],
+        "deployment": [
+          "Perimeter"
+        ],
+        "signature_severity": [
+          "Informational"
+        ],
+        "tag": [
+          "Description_Generated_By_Proofpoint_Nexus"
+        ],
+        "updated_at": [
+          "2021_12_01"
+        ]
+      }
+    },
+    "ts_progress": "request_complete",
+    "tc_progress": "response_body",
+    "http": {
+      "hostname": "192.168.56.40",
+      "http_port": 8080,
+      "url": "/",
+      "http_user_agent": "curl/8.5.0",
+      "http_content_type": "text/html",
+      "http_method": "GET",
+      "protocol": "HTTP/1.1",
+      "status": 200,
+      "length": 0
+    },
+    "app_proto": "http",
+    "direction": "to_server",
+    "flow": {
+      "pkts_toserver": 4,
+      "pkts_toclient": 3,
+      "bytes_toserver": 353,
+      "bytes_toclient": 391,
+      "start": "2026-11-28T00:17:42.463684+0000",
+      "src_ip": "192.168.56.30",
+      "dest_ip": "192.168.56.40",
+      "src_port": 50740,
+      "dest_port": 8080
+    }
+  },
+  "location": "/var/log/suricata/eve.json"
+}

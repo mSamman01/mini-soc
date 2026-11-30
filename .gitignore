@@ -30,3 +30,7 @@ desktop.ini
 # --- Mini SOC additions (milestone 2) ---
 *.headers
 _incoming/
+
+# --- Mini SOC additions (milestone 3) ---
+__pycache__/
+*.pyc

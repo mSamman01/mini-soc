@@ -1,0 +1,6 @@
+# Mini SOC lab changes to DFIR-IRIS's compose files (Docker Compose merges this file automatically)
+services:
+  nginx:
+    # The base file publishes HTTPS on every interface; publish it on the lab address only
+    ports: !override
+      - "192.168.56.20:9443:9443"

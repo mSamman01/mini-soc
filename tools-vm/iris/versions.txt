@@ -1,0 +1,15 @@
+# DFIR-IRIS on soc-tools (192.168.56.20), recorded 2026-11-30T23:52:38Z
+tag: v2.4.29
+commit: 340ce04080806a83837b713d01ea70632ee2b3f7
+## running containers
+/iriswebapp_app image=ghcr.io/dfir-iris/iriswebapp_app:v2.4.29 id=sha256:d7d23026bdde593278075821d3abc8649fe28d618d5784cc9875bd7a3d05699b
+/iriswebapp_db image=ghcr.io/dfir-iris/iriswebapp_db:v2.4.29 id=sha256:081ad194332887ca584a9240e8e9dea94129a235e8b38ff42c1938358be432f5
+/iriswebapp_nginx image=ghcr.io/dfir-iris/iriswebapp_nginx:v2.4.29 id=sha256:887b1eb8ceae5b1e1483a4a7601d79a6b070e314db5772a617e0a9190c556644
+/iriswebapp_rabbitmq image=rabbitmq:3-management-alpine id=sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
+/iriswebapp_worker image=ghcr.io/dfir-iris/iriswebapp_app:v2.4.29 id=sha256:d7d23026bdde593278075821d3abc8649fe28d618d5784cc9875bd7a3d05699b
+## image digests
+ghcr.io/dfir-iris/iriswebapp_app:v2.4.29 ghcr.io/dfir-iris/iriswebapp_app@sha256:d7d23026bdde593278075821d3abc8649fe28d618d5784cc9875bd7a3d05699b
+ghcr.io/dfir-iris/iriswebapp_nginx:v2.4.29 ghcr.io/dfir-iris/iriswebapp_nginx@sha256:887b1eb8ceae5b1e1483a4a7601d79a6b070e314db5772a617e0a9190c556644
+rabbitmq:3-management-alpine rabbitmq@sha256:606d8c0d6b3c18d1da9afc53bc7cdb2a8d5486df91b5a9830e9e07626c9ae281
+ghcr.io/dfir-iris/iriswebapp_db:v2.4.29 ghcr.io/dfir-iris/iriswebapp_db@sha256:081ad194332887ca584a9240e8e9dea94129a235e8b38ff42c1938358be432f5
+ghcr.io/dfir-iris/iriswebapp_app:v2.4.29 ghcr.io/dfir-iris/iriswebapp_app@sha256:d7d23026bdde593278075821d3abc8649fe28d618d5784cc9875bd7a3d05699b

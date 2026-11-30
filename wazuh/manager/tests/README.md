@@ -30,3 +30,18 @@ It only passes while 192.168.56.40 is on the MISP list (MISP test event 438). `w
 | 6 | `flow`, no `app_proto` (synthetic) | 100201 | 10 |
 
 The test events contain only lab addresses.
+
+## IRIS integration test alert
+
+| File | What it is |
+|---|---|
+| `iris-misp-test-alert.json` | Record 1 of `misp-5f-real-events.jsonl`, wrapped as a Wazuh alert for rule 100202 (level 12, groups `misp` and `threat_intel`, agent 002 aegis-victim, alert ID `TEST-m3-misp-path`). Used on 2026-12-01 to test the MISP path of `custom-iris.py` |
+
+Run it as the Wazuh service account, from a place `wazuh` can read (such as `/tmp`):
+
+```bash
+sudo -u wazuh /var/ossec/integrations/custom-iris.py /tmp/iris-misp-test-alert.json
+sudo grep -a custom-iris /var/ossec/logs/integrations.log | tail -1
+```
+
+Expected in IRIS: a new alert with severity High, IOC 192.168.56.40 (`ip-dst`, TLP:AMBER) and asset aegis-victim. It needs 192.168.56.40 on the MISP list and IRIS running.

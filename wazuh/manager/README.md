@@ -13,10 +13,12 @@ Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`
 | `systemd/misp-cdb-export.service`, `.timer` | `/etc/systemd/system/` | Runs the export daily at 01:00 UTC, retries every 15 min on failure (8 tries in 3 h) |
 | `rules/misp_ioc_rules.xml` | `/var/ossec/etc/rules/misp_ioc_rules.xml` (wazuh:wazuh, 660) | Rules 100200–100205 |
 | `ossec.conf-misp-list.excerpt.txt` | `<ruleset>` section of `/var/ossec/etc/ossec.conf` | The `<list>etc/lists/misp-ip</list>` line that registers the list |
-| `tests/` | `/home/wazuh` | `wazuh-logtest` test sets and the expected output ([README](tests/README.md)) |
+| `tests/` | `/home/msamman` (moved from `/home/wazuh` on 2026-12-01) | `wazuh-logtest` test sets and the expected output ([README](tests/README.md)) |
 | `scripts/misp-alerts.py` | Anywhere on the manager | Lists recent MISP alerts from `alerts.json` |
+| `integrations/custom-iris.py` | `/var/ossec/integrations/custom-iris.py` (root:wazuh, 750) | Sends Wazuh alerts to DFIR-IRIS as IRIS alerts (milestone 3) |
+| `ossec.conf-iris-integration.excerpt.txt` | End of `/var/ossec/etc/ossec.conf`, as its own `<ossec_config>` section | The `<integration>` block that runs the script for alerts of level 10 and up |
 
-**Never in the repo:** `/etc/minisoc/misp-export.headers` (the API key) and MISP's certificate. `.gitignore` covers `*.headers` and `*.pem`.
+**Never in the repo:** `/etc/minisoc/misp-export.headers` (MISP's API key), `/etc/minisoc/iris-api.key` (IRIS's API key), and the MISP and IRIS certificates. `.gitignore` covers `*.headers`, `*.key` and `*.pem`.
 
 ## MISP integration: setting it up from scratch
 
@@ -34,6 +36,24 @@ Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`
 6. **The timer:** copy the `.service` and `.timer` files to `/etc/systemd/system/`, then `sudo systemctl daemon-reload && sudo systemctl enable --now misp-cdb-export.timer`.
 7. **Test** with the test sets in `tests/`.
 
+## IRIS integration: setting it up from scratch
+
+What the script does and why: [docs/m3-case-management.md](../../docs/m3-case-management.md).
+
+1. **In IRIS:** a group with only *alerts_read* and *alerts_write*, a user `wazuh-integration` in that group only (customer IrisInitialClient), and its API key. Check that its web login is refused.
+2. **IRIS's certificate on Wazuh:** copy IRIS's `minisoc_cert.pem` to `/etc/minisoc/iris-cert.pem` (root:root, 644), then compare its fingerprint with the one in [tools-vm/iris](../../tools-vm/iris/README.md):
+   ```bash
+   openssl x509 -noout -fingerprint -sha256 -in /etc/minisoc/iris-cert.pem
+   ```
+3. **The API key:** create `/etc/minisoc/iris-api.key` with `sudoedit`, holding only the key, then `sudo chown root:wazuh` and `sudo chmod 640` it. The script runs as `wazuh` and reads it; nobody else can.
+4. **The script:** copy it with `scp`, compare `sha256sum` with the repo's, then `sudo install -o root -g wazuh -m 750 custom-iris.py /var/ossec/integrations/custom-iris.py`.
+5. **Test by hand before switching on**, as the service account, from a folder `wazuh` can read:
+   ```bash
+   sudo -u wazuh /var/ossec/integrations/custom-iris.py /tmp/iris-misp-test-alert.json
+   sudo grep -a custom-iris /var/ossec/logs/integrations.log | tail -3
+   ```
+6. **Switch on:** back up `ossec.conf`, append the block from `ossec.conf-iris-integration.excerpt.txt`, then `sudo /var/ossec/bin/wazuh-analysisd -t && sudo systemctl restart wazuh-manager`. `ossec.log` should show `Enabling integration for: 'custom-iris.py'`, and `wazuh-integratord` should run as `wazuh`.
+
 ## Day to day
 
 ```bash
@@ -44,3 +64,9 @@ sudo python3 scripts/misp-alerts.py 30                  # MISP alerts from the l
 ```
 
 In the dashboard: Threat Hunting → Events, search `rule.id:(100200 or 100201 or 100202 or 100203 or 100204 or 100205)`.
+
+```bash
+sudo grep -a custom-iris /var/ossec/logs/integrations.log | tail -20   # what reached IRIS, and what was skipped (the log has a few binary bytes, hence -a)
+```
+
+**Logins:** `msamman` is the admin account. `wazuh` is the service account the manager runs as: no shell, password locked, no `sudo`. To run something as it, use `sudo -u wazuh <command>`.

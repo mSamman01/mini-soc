@@ -1,0 +1,10 @@
+<!-- Mini SOC milestone 3: appended to /var/ossec/etc/ossec.conf as its own <ossec_config> section (2026-12-01).
+     wazuh-integratord runs custom-iris.py for every alert of level 10 and up; the script decides what reaches IRIS. -->
+<ossec_config>
+  <integration>
+    <name>custom-iris.py</name>
+    <hook_url>https://192.168.56.20:9443/alerts/add</hook_url>
+    <level>10</level>
+    <alert_format>json</alert_format>
+  </integration>
+</ossec_config>
