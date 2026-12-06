@@ -1,0 +1,54 @@
+app_version: 1.0.0
+name: IRIS Lab
+description: "Mini SOC lab app for DFIR-IRIS 2.4.29. Finds the IRIS alert that Wazuh created and adds a comment to it. TLS is always verified against IRIS's own certificate, built into the image; the API key stays in App auth."
+tags:
+  - Cases
+categories:
+  - Cases
+contact_info:
+  name: Mini SOC lab
+  url: https://github.com/mSamman01/mini-soc
+  email: lab@minisoc.test
+authentication:
+  required: true
+  parameters:
+    - name: apikey
+      description: API key of the IRIS user shuffle-integration (alerts read and write only)
+      example: "*****"
+      required: true
+      schema:
+        type: string
+actions:
+  - name: find_alert
+    description: Find the IRIS alert created for one Wazuh alert (exact match on the Wazuh alert id)
+    parameters:
+      - name: source_reference
+        description: The Wazuh alert id, for example 1733241234.12345
+        multiline: false
+        example: "1733241234.12345"
+        required: true
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string
+  - name: add_comment
+    description: Add a comment to an IRIS alert (HTML and Markdown links are neutralised)
+    parameters:
+      - name: alert_id
+        description: The IRIS alert id, from find_alert
+        multiline: false
+        example: "5"
+        required: true
+        schema:
+          type: string
+      - name: comment
+        description: The comment text
+        multiline: true
+        example: "Enrichment: VirusTotal 65/73 malicious"
+        required: true
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string

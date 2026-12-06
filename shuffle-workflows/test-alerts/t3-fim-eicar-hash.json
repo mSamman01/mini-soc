@@ -1,0 +1,46 @@
+{
+  "timestamp": "2026-12-05T01:32:10.452+0000",
+  "rule": {
+    "level": 5,
+    "description": "[TEST] File added to the system.",
+    "id": "554",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+      "ossec",
+      "syscheck",
+      "syscheck_entry_added",
+      "syscheck_file"
+    ]
+  },
+  "agent": {
+    "id": "002",
+    "name": "aegis-victim",
+    "ip": "192.168.56.30"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "1700000000.463",
+  "full_log": "File '/home/labadmin/Downloads/eicar.com' added\nMode: realtime\n",
+  "syscheck": {
+    "path": "/home/labadmin/Downloads/eicar.com",
+    "mode": "realtime",
+    "size_after": "68",
+    "perm_after": "rw-rw-r--",
+    "uid_after": "1000",
+    "gid_after": "1000",
+    "md5_after": "44d88612fea8a8f36de82e1278abb02f",
+    "sha1_after": "3395856ce81f2b7382dee72602f798b642f14140",
+    "sha256_after": "275a021bbfb6489e54d471899f7db9d1663fc695ec2fe2a2c4538aabf651fd0f",
+    "uname_after": "labadmin",
+    "gname_after": "labadmin",
+    "mtime_after": "2026-12-05T01:32:09",
+    "inode_after": 524391,
+    "event": "added"
+  },
+  "decoder": {
+    "name": "syscheck_new_entry"
+  },
+  "location": "syscheck"
+}

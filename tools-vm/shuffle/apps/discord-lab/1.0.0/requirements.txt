@@ -1,0 +1,1 @@
+# Nothing extra: requests and the Shuffle SDK come with frikky/shuffle:app_sdk.

@@ -1,0 +1,5 @@
+{
+  "url": "https://192.168.56.20:3443/api/v1/hooks/webhook_00000000-0000-0000-0000-000000000000",
+  "header_name": "X-Minisoc-Key",
+  "header_value": "REPLACE-with-40-or-more-random-letters-and-digits"
+}

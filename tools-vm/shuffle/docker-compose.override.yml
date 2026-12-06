@@ -1,0 +1,55 @@
+# Mini SOC lab changes to Shuffle v2.3.0's docker-compose.yml (Docker Compose merges this file automatically).
+# Copy to /opt/shuffle/ next to the official file.
+services:
+  # Shuffle's own incident-management UI (new in 2.3.0). Not used: the lab uses DFIR-IRIS. Starts only with --profile optional
+  shuffle-security:
+    profiles: ["optional"]
+
+  frontend:
+    image: ghcr.io/shuffle/shuffle-frontend:2.3.0
+    # HTTPS on the lab address only. Plain HTTP (3001) isn't published
+    ports: !override
+      - "192.168.56.20:3443:443"
+    volumes:
+      # The image ships one self-signed key for every install (CN=Shuffle, 2020-2030): replace it with the lab's own
+      - ./certs/minisoc_cert.pem:/etc/nginx/fullchain.cert.pem:ro
+      - ./certs/minisoc_key.pem:/etc/nginx/privkey.pem:ro
+      # The image's template with one change: TLS 1.2 and 1.3 only (the image also allows TLS 1.0 and 1.1)
+      - ./nginx.conf.tmpl:/etc/nginx/nginx.conf.tmpl:ro
+
+  backend:
+    image: ghcr.io/shuffle/shuffle-backend:2.3.0
+    # Reached through the frontend's /api proxy; not published (the official file publishes 5001 "for debugging")
+    ports: !reset []
+    environment:
+      # No built-in hourly health check. Otherwise, every 60 minutes, the backend takes the org admin's API key and
+      # creates, runs and deletes a test workflow with its "ShuffleHealthcheck" app (which can delete apps and workflows
+      # and deactivate users), tests the datastore and files, and downloads Shuffle's LICENSE from raw.githubusercontent.com
+      - SHUFFLE_HEALTHCHECK_DISABLED=true
+
+  orborus:
+    image: ghcr.io/shuffle/shuffle-orborus:2.3.0
+    environment:
+      - SHUFFLE_WORKER_IMAGE=ghcr.io/shuffle/shuffle-worker:2.3.0
+      # Plain Docker mode: one worker container per workflow run. The official file sets "run" (Docker Swarm mode), but
+      # soc-tools isn't a swarm, so orborus would send every run to a "shuffle-workers" swarm service that can't exist
+      - SHUFFLE_SWARM_CONFIG=
+      # Pipelines off. Otherwise orborus pulls tenzir/tenzir:main (a moving tag, 1.88 GB) and keeps trying to start a
+      # "tenzir-node" container that publishes 1514/tcp, 1514/udp and 5160/tcp on every interface (restart: always,
+      # web server in dev mode, the VM's /tmp mounted). Wazuh is the lab's SIEM, so it isn't needed
+      - SHUFFLE_SKIP_PIPELINES=true
+      - SHUFFLE_PIPELINE_ENABLED=false
+      # Don't pull the worker and frikky/shuffle:app_sdk again at every start (app_sdk is a moving tag). Both are already
+      # on soc-tools; their digests are in versions.txt
+      - SHUFFLE_AUTO_IMAGE_DOWNLOAD=false
+      # Remove each run's worker and app containers as soon as they exit (Docker auto-remove). The official file sets
+      # CLEANUP=false, which leaves them behind, and every app container keeps its action, with the decrypted API key
+      # filled in, in its ACTION environment variable until it's removed (tools-vm/shuffle/README.md, finding 5)
+      - CLEANUP=true
+
+  opensearch:
+    environment:
+      # 512 MB heap instead of 3 GB, to fit the 16 GB laptop
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+    # Shuffle's database stays on the internal Docker network (the official file publishes 9200 on every interface)
+    ports: !reset []

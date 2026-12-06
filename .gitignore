@@ -34,3 +34,7 @@ _incoming/
 # --- Mini SOC additions (milestone 3) ---
 __pycache__/
 *.pyc
+
+# --- Mini SOC additions (milestone 4) ---
+# The real Shuffle webhook config (URL + secret header) lives only on the Wazuh manager.
+shuffle-webhook.json

@@ -1,0 +1,34 @@
+app_version: 1.0.0
+name: Discord Lab
+description: "Mini SOC lab app: send one message to a Discord channel through a webhook. The webhook URL (it contains the webhook's token) stays in App auth and is never returned; mentions are switched off."
+tags:
+  - Communication
+categories:
+  - Communication
+contact_info:
+  name: Mini SOC lab
+  url: https://github.com/mSamman01/mini-soc
+  email: lab@minisoc.test
+authentication:
+  required: true
+  parameters:
+    - name: webhook_url
+      description: The Discord webhook URL (https://discord.com/api/webhooks/...)
+      example: "*****"
+      required: true
+      schema:
+        type: string
+actions:
+  - name: send_message
+    description: Send a message (up to 1900 characters; mentions off, Markdown links neutralised)
+    parameters:
+      - name: content
+        description: The message text
+        multiline: true
+        example: "Mini SOC: new alert"
+        required: true
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string

@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-12-05T01:35:00.640+0000",
+  "rule": {
+    "level": 5,
+    "description": "[TEST] sshd: Attempt to login using a non-existent user",
+    "id": "5710",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+      "syslog",
+      "sshd",
+      "authentication_failed"
+    ]
+  },
+  "agent": {
+    "id": "002",
+    "name": "aegis-victim",
+    "ip": "192.168.56.30"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "1700000000.466",
+  "full_log": "Dec  5 01:35:00 aegis-victim sshd[2400]: Invalid user <b>marker</b>@everyone[click](https://example.net)$exec.agent.name from 192.168.56.200 port 51000 (decoys in free text: evil.example.org 203.0.113.7 d41d8cd98f00b204e9800998ecf8427e)",
+  "predecoder": {
+    "program_name": "sshd",
+    "timestamp": "Dec  5 01:35:00",
+    "hostname": "aegis-victim"
+  },
+  "decoder": {
+    "parent": "sshd",
+    "name": "sshd"
+  },
+  "data": {
+    "srcip": "192.168.56.200",
+    "srcport": "51000",
+    "dstuser": "<b>marker</b>@everyone[click](https://example.net)$exec.agent.name"
+  },
+  "location": "/var/log/auth.log"
+}

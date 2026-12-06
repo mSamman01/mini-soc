@@ -1,0 +1,33 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "AbuseIPDB Lab",
+    "version": "1.0.0",
+    "description": "Mini SOC lab app: AbuseIPDB API v2, IP check only (read-only). The API key is sent in the Key header, never in the URL, so it stays out of Shuffle's stored results. No report or blacklist actions on purpose."
+  },
+  "servers": [
+    { "url": "https://api.abuseipdb.com/api/v2" }
+  ],
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": { "type": "apiKey", "in": "header", "name": "Key" }
+    }
+  },
+  "security": [ { "ApiKeyAuth": [] } ],
+  "paths": {
+    "/check": {
+      "get": {
+        "operationId": "check_ip",
+        "summary": "Check IP",
+        "description": "Abuse reports and confidence score for one public IP address",
+        "parameters": [
+          { "name": "ipAddress", "in": "query", "required": true, "schema": { "type": "string" }, "example": "8.8.8.8" },
+          { "name": "maxAgeInDays", "in": "query", "required": false, "schema": { "type": "integer" }, "example": 90 }
+        ],
+        "responses": {
+          "200": { "description": "Report for the IP address" }
+        }
+      }
+    }
+  }
+}

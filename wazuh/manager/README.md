@@ -17,8 +17,14 @@ Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`
 | `scripts/misp-alerts.py` | Anywhere on the manager | Lists recent MISP alerts from `alerts.json` |
 | `integrations/custom-iris.py` | `/var/ossec/integrations/custom-iris.py` (root:wazuh, 750) | Sends Wazuh alerts to DFIR-IRIS as IRIS alerts (milestone 3) |
 | `ossec.conf-iris-integration.excerpt.txt` | End of `/var/ossec/etc/ossec.conf`, as its own `<ossec_config>` section | The `<integration>` block that runs the script for alerts of level 10 and up |
+| `integrations/custom-shuffle.py` | `/var/ossec/integrations/custom-shuffle.py` (root:wazuh, 750) | Sends in-scope alerts to the Shuffle workflow `minisoc-enrich` (milestone 4) |
+| `integrations/shuffle-webhook.example.json` | Template for `/etc/minisoc/shuffle-webhook.json` (root:wazuh, 640) | The webhook URL and its secret header, as placeholders |
+| `ossec.conf-shuffle-integration.excerpt.txt` | End of `ossec.conf`, after the IRIS block | The `<integration>` block that runs `custom-shuffle.py` for alerts of level 10 and up |
+| `integrations/minisoc-replay.py` | `/var/ossec/integrations/minisoc-replay.py` (root:wazuh, 750) | Sends stored alerts that missed IRIS or Shuffle during an outage (dry run by default) |
+| `sysctl/90-minisoc-panic.conf` | `/etc/sysctl.d/90-minisoc-panic.conf` (644) | Reboot 10 s after a kernel panic instead of staying frozen |
+| `grub/90-minisoc-serial.cfg` | `/etc/default/grub.d/90-minisoc-serial.cfg` (644), then `sudo update-grub` | Kernel messages also go to COM1, which VirtualBox writes to `serial-console.log` in the VM's Logs folder on the laptop |
 
-**Never in the repo:** `/etc/minisoc/misp-export.headers` (MISP's API key), `/etc/minisoc/iris-api.key` (IRIS's API key), and the MISP and IRIS certificates. `.gitignore` covers `*.headers`, `*.key` and `*.pem`.
+**Never in the repo:** `/etc/minisoc/misp-export.headers` (MISP's API key), `/etc/minisoc/iris-api.key` (IRIS's API key), `/etc/minisoc/shuffle-webhook.json` (Shuffle's webhook URL and secret header), and the MISP, IRIS and Shuffle certificates. `.gitignore` covers `*.headers`, `*.key`, `*.pem` and `shuffle-webhook.json`.
 
 ## MISP integration: setting it up from scratch
 
@@ -54,6 +60,39 @@ What the script does and why: [docs/m3-case-management.md](../../docs/m3-case-ma
    ```
 6. **Switch on:** back up `ossec.conf`, append the block from `ossec.conf-iris-integration.excerpt.txt`, then `sudo /var/ossec/bin/wazuh-analysisd -t && sudo systemctl restart wazuh-manager`. `ossec.log` should show `Enabling integration for: 'custom-iris.py'`, and `wazuh-integratord` should run as `wazuh`.
 
+## Shuffle integration: setting it up from scratch
+
+What the script and the workflow do and why: [docs/m4-automation.md](../../docs/m4-automation.md). The workflow itself: [tools-vm/shuffle](../../tools-vm/shuffle/README.md).
+
+1. **In Shuffle:** stop the `minisoc-enrich` webhook, set its *Authentication headers* to one line `X-Minisoc-Key=<value>` (a new random value: `openssl rand -hex 24`; keep it where you keep secrets), save, start, and save again. From soc-tools, a call without the header or with a wrong value must get `401` *Bad authentication headers*.
+2. **Shuffle's certificate on Wazuh:** copy soc-tools' `/opt/shuffle/certs/minisoc_cert.pem` to `/etc/minisoc/shuffle-cert.pem` (root:root, 644), then compare its fingerprint with the one in [tools-vm/shuffle](../../tools-vm/shuffle/README.md):
+   ```bash
+   openssl x509 -noout -fingerprint -sha256 -in /etc/minisoc/shuffle-cert.pem
+   ```
+3. **The webhook settings:** create `/etc/minisoc/shuffle-webhook.json` with `sudoedit`, shaped like `integrations/shuffle-webhook.example.json` (the webhook URL, `"header_name": "X-Minisoc-Key"`, the value), then `sudo chown root:wazuh` and `sudo chmod 640` it. The script refuses any URL that isn't the lab's Shuffle webhook.
+4. **The scripts:** copy `custom-shuffle.py` and `minisoc-replay.py` with `scp`, compare `sha256sum` with the repo's, then `sudo install -o root -g wazuh -m 750 <file> /var/ossec/integrations/<file>`.
+5. **Test by hand before switching on**, as the service account, with a test alert from [shuffle-workflows/test-alerts](../../shuffle-workflows/test-alerts/README.md). The script returns at once; its log line appears about 10 s later:
+   ```bash
+   sudo -u wazuh /var/ossec/integrations/custom-shuffle.py /tmp/t7-iris-alert-3.json
+   sleep 15; sudo grep -a custom-shuffle /var/ossec/logs/integrations.log | tail -3
+   ```
+6. **Switch on:** back up `ossec.conf`, append the block from `ossec.conf-shuffle-integration.excerpt.txt` after the IRIS block, then `sudo /var/ossec/bin/wazuh-analysisd -t && sudo systemctl restart wazuh-manager`. `ossec.log` should show `Enabling integration for: 'custom-shuffle.py'`.
+
+## After an outage: replaying missed alerts
+
+When soc-tools was off, `integrations.log` says `IRIS not reachable` and `NOT sent to Shuffle … replay it later`. Once soc-tools is back and settled, pick the narrowest time window (UTC) around the outage:
+
+```bash
+sudo -u wazuh /var/ossec/integrations/minisoc-replay.py --since 2026-12-06T23:05 --until 2026-12-06T23:15          # dry run: lists what would be sent
+sudo -u wazuh /var/ossec/integrations/minisoc-replay.py --since 2026-12-06T23:05 --until 2026-12-06T23:15 --send   # sends, 20 s apart
+```
+
+It skips alerts IRIS already has (exact Wazuh id) or Shuffle already got (the log), stops if IRIS can't be asked, refuses more than 25 alerts (`--max`) or a window over 7 days, and marks what it sends with a `minisoc_replay` field.
+
+## If Wazuh-SOC hangs or reboots by itself
+
+Since 2026-12-06 a kernel panic reboots the VM after 10 s, and kernel messages also go to `C:\Users\misse\VirtualBox VMs\Wazuh-SOC\Logs\serial-console.log` on the laptop. **After a hang that needed a power-off, copy that file before starting the VM again** (VirtualBox may start it over at power-on; a reboot by the guest keeps it). Then: `sudo journalctl --list-boots` (was there an unplanned reboot?), `sudo journalctl -b -1 -n 25` (how the last boot ended), and the register dump at the end of the hung run's `VBox.log`. The analysis of the 2026-12-06 panic: [incident](../../docs/incidents/2026-11-27-wazuh-hang.md).
+
 ## Day to day
 
 ```bash
@@ -67,6 +106,7 @@ In the dashboard: Threat Hunting → Events, search `rule.id:(100200 or 100201 o
 
 ```bash
 sudo grep -a custom-iris /var/ossec/logs/integrations.log | tail -20   # what reached IRIS, and what was skipped (the log has a few binary bytes, hence -a)
+sudo grep -a custom-shuffle /var/ossec/logs/integrations.log | tail -20   # what reached Shuffle (with its execution id), skipped, or wasn't sent
 ```
 
 **Logins:** `msamman` is the admin account. `wazuh` is the service account the manager runs as: no shell, password locked, no `sudo`. To run something as it, use `sudo -u wazuh <command>`.

@@ -1,0 +1,30 @@
+# Shuffle on soc-tools (192.168.56.20), recorded 2026-12-02T13:10Z
+tag: v2.3.0
+commit: 473cc335e5fcc663006d8e5ca16af5ee71fefa68
+orborus source read: github.com/shuffle/orborus tag v2.3.0 (commit adcc814c); the 2.3.0 orborus image was built later (about mid-October 2026)
+## running containers (pinned by tag in docker-compose.override.yml)
+/shuffle-frontend image=ghcr.io/shuffle/shuffle-frontend:2.3.0 id=sha256:4e4f8ea92cf6f4de3992e1f5ca8a684a28b23e1fb1645d5c0d1f5ac2ca6d0e3f
+/shuffle-backend image=ghcr.io/shuffle/shuffle-backend:2.3.0 id=sha256:b50f8bf9e1a1bd0966ffa5b4bee8620bfe8c7ad87d18abe4fb085b56b41982f4
+/shuffle-orborus image=ghcr.io/shuffle/shuffle-orborus:2.3.0 id=sha256:bc935642f6daf76ed4c1a05149c359d75d9c5efa361dd9221f49d394fabff178
+/shuffle-opensearch image=opensearchproject/opensearch:3.2.0 id=sha256:23297b8d8545e129dd58c254ed08d786dc552410ba772983ad2af31048d2f04b
+## started by orborus for each workflow run (pinned through SHUFFLE_WORKER_IMAGE)
+worker image=ghcr.io/shuffle/shuffle-worker:2.3.0 id=sha256:e2c05d3174582b9102358e721de38c0081089316cc361700db4f20fbc423c460
+## image digests (registry)
+ghcr.io/shuffle/shuffle-frontend:2.3.0 ghcr.io/shuffle/shuffle-frontend@sha256:4e4f8ea92cf6f4de3992e1f5ca8a684a28b23e1fb1645d5c0d1f5ac2ca6d0e3f
+ghcr.io/shuffle/shuffle-backend:2.3.0 ghcr.io/shuffle/shuffle-backend@sha256:b50f8bf9e1a1bd0966ffa5b4bee8620bfe8c7ad87d18abe4fb085b56b41982f4
+ghcr.io/shuffle/shuffle-orborus:2.3.0 ghcr.io/shuffle/shuffle-orborus@sha256:bc935642f6daf76ed4c1a05149c359d75d9c5efa361dd9221f49d394fabff178
+ghcr.io/shuffle/shuffle-worker:2.3.0 ghcr.io/shuffle/shuffle-worker@sha256:e2c05d3174582b9102358e721de38c0081089316cc361700db4f20fbc423c460
+opensearchproject/opensearch:3.2.0 opensearchproject/opensearch@sha256:23297b8d8545e129dd58c254ed08d786dc552410ba772983ad2af31048d2f04b
+## NOT pinned: base image of every app, pulled again at each orborus start (moving tag)
+frikky/shuffle:app_sdk frikky/shuffle@sha256:73ba0b194479fff3297b8da2524f95231a953c7f8461f728a4c49cb82ab4efbb (as of 2026-12-02)
+## NOT pinned: app images built locally by the backend from github.com/shuffle/python-apps on first start (2026-12-01 23:54 to 2026-12-02 00:18 UTC)
+frikky/shuffle:email_1.3.0
+frikky/shuffle:http_1.4.0
+frikky/shuffle:shuffle-tools_1.2.0
+frikky/shuffle:shuffle-ai_1.1.0
+frikky/shuffle:shuffle-subflow_1.0.0 (rebuilt at each backend start)
+frikky/shuffle:shuffle-subflow_1.1.0 (rebuilt at each backend start)
+frikky/shuffle:sigma_1.0.0
+frikky/shuffle:yara_1.0.0 (build interrupted by the 2026-12-02 00:21 shutdown; no image)
+## removed
+tenzir/tenzir:main (pulled by orborus in swarm mode on 2026-12-01 23:50-23:54 UTC, removed 2026-12-02 00:16 UTC)

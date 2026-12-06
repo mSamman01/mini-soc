@@ -1,0 +1,68 @@
+{
+  "timestamp": "2026-12-05T01:33:20.904+0000",
+  "rule": {
+    "level": 3,
+    "description": "[TEST] Suricata: Alert - MINI SOC TEST DNS query for example.com",
+    "id": "86601",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+      "ids",
+      "suricata"
+    ]
+  },
+  "agent": {
+    "id": "002",
+    "name": "aegis-victim",
+    "ip": "192.168.56.30"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "1700000000.464",
+  "decoder": {
+    "name": "json"
+  },
+  "data": {
+    "timestamp": "2026-12-05T01:33:20.904117+0000",
+    "flow_id": 1931650472281734,
+    "in_iface": "enp0s8",
+    "event_type": "alert",
+    "src_ip": "192.168.56.30",
+    "src_port": 53412,
+    "dest_ip": "192.168.56.105",
+    "dest_port": 53,
+    "proto": "UDP",
+    "ip_v": 4,
+    "pkt_src": "wire/pcap",
+    "tx_id": 0,
+    "alert": {
+      "action": "allowed",
+      "gid": 1,
+      "signature_id": 9000004,
+      "rev": 1,
+      "signature": "MINI SOC TEST DNS query for example.com",
+      "category": "Not Suspicious Traffic",
+      "severity": 3
+    },
+    "dns": {
+      "version": 3,
+      "type": "request",
+      "tx_id": 0,
+      "id": 40321,
+      "flags": "100",
+      "rd": true,
+      "opcode": 0,
+      "rcode": "NOERROR",
+      "queries": [
+        {
+          "rrname": "example.com",
+          "rrtype": "A"
+        }
+      ]
+    },
+    "app_proto": "dns",
+    "direction": "to_server"
+  },
+  "location": "/var/log/suricata/eve.json"
+}

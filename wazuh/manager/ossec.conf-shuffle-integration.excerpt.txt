@@ -1,0 +1,13 @@
+<!-- Mini SOC step 4.7: appended to /var/ossec/etc/ossec.conf as its own <ossec_config> section, AFTER the IRIS block,
+     so for each alert wazuh-integratord runs custom-iris.py first, then custom-shuffle.py.
+     custom-shuffle.py runs for every alert of level 10 and up; the script decides what reaches Shuffle.
+     The webhook URL and its secret header are NOT here (the repo is public): they are in
+     /etc/minisoc/shuffle-webhook.json (root:wazuh 640). hook_url below is only Shuffle's base address. -->
+<ossec_config>
+  <integration>
+    <name>custom-shuffle.py</name>
+    <hook_url>https://192.168.56.20:3443</hook_url>
+    <level>10</level>
+    <alert_format>json</alert_format>
+  </integration>
+</ossec_config>

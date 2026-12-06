@@ -1,0 +1,42 @@
+{
+  "timestamp": "2026-12-05T01:34:05.331+0000",
+  "rule": {
+    "level": 3,
+    "description": "[TEST] Successful sudo to ROOT executed.",
+    "id": "5402",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+      "syslog",
+      "sudo"
+    ]
+  },
+  "agent": {
+    "id": "002",
+    "name": "aegis-victim",
+    "ip": "192.168.56.30"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "1700000000.465",
+  "full_log": "Dec  5 01:34:05 aegis-victim sudo:  labadmin : TTY=pts/0 ; PWD=/home/labadmin ; USER=root ; COMMAND=/usr/bin/systemctl status suricata",
+  "predecoder": {
+    "program_name": "sudo",
+    "timestamp": "Dec  5 01:34:05",
+    "hostname": "aegis-victim"
+  },
+  "decoder": {
+    "parent": "sudo",
+    "name": "sudo",
+    "ftscomment": "First time user executed the sudo command"
+  },
+  "data": {
+    "srcuser": "labadmin",
+    "dstuser": "root",
+    "tty": "pts/0",
+    "pwd": "/home/labadmin",
+    "command": "/usr/bin/systemctl status suricata"
+  },
+  "location": "/var/log/auth.log"
+}

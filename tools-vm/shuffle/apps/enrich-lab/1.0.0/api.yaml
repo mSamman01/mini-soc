@@ -1,0 +1,76 @@
+app_version: 1.0.0
+name: Enrich Lab
+description: "Mini SOC lab app: reads one Wazuh alert and decides what to enrich (lab and private IPs to MISP only; at most one public IP, one hash and one domain to VirusTotal and AbuseIPDB), then turns the lookup results into one IRIS comment and one Discord message. No network calls, no secrets."
+tags:
+  - Intel
+categories:
+  - Intel
+contact_info:
+  name: Mini SOC lab
+  url: https://github.com/mSamman01/mini-soc
+  email: lab@minisoc.test
+authentication:
+  required: false
+  parameters: []
+actions:
+  - name: parse_alert
+    description: Read one Wazuh alert (the webhook body, $exec) and return the IOCs to enrich, sorted by where they may be sent
+    parameters:
+      - name: alert
+        description: The Wazuh alert as JSON. Use $exec
+        multiline: true
+        example: "$exec"
+        required: true
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string
+  - name: summarize
+    description: Turn the lookup results into an assessment (high, medium, low, none), an IRIS comment and a Discord message. Lookups that didn't run are fine
+    parameters:
+      - name: parse
+        description: The parse_alert result. Use $parse
+        multiline: false
+        example: "$parse"
+        required: true
+        schema:
+          type: string
+      - name: vt_ip
+        description: VirusTotal IP report, $vt_ip (may be skipped)
+        multiline: false
+        example: "$vt_ip"
+        required: false
+        schema:
+          type: string
+      - name: abuse_ip
+        description: AbuseIPDB check, $abuse_ip (may be skipped)
+        multiline: false
+        example: "$abuse_ip"
+        required: false
+        schema:
+          type: string
+      - name: vt_hash
+        description: VirusTotal file report, $vt_hash (may be skipped)
+        multiline: false
+        example: "$vt_hash"
+        required: false
+        schema:
+          type: string
+      - name: vt_domain
+        description: VirusTotal domain report, $vt_domain (may be skipped)
+        multiline: false
+        example: "$vt_domain"
+        required: false
+        schema:
+          type: string
+      - name: misp
+        description: Live MISP attribute search, $misp (leave empty while MISP is off)
+        multiline: false
+        example: "$misp"
+        required: false
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string

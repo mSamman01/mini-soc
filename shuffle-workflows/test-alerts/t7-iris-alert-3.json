@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-11-30T23:21:25.000+0000",
+  "rule": {
+    "level": 10,
+    "description": "[TEST replay] sshd: brute force trying to get access to the system. Non existent user.",
+    "id": "5712",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+      "syslog",
+      "sshd",
+      "authentication_failures"
+    ],
+    "mitre": {
+      "id": [
+        "T1110"
+      ],
+      "tactic": [
+        "Credential Access"
+      ],
+      "technique": [
+        "Brute Force"
+      ]
+    },
+    "frequency": 8
+  },
+  "agent": {
+    "id": "003",
+    "name": "soc-tools",
+    "ip": "192.168.56.20"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "1796080885.1091155",
+  "full_log": "Nov 30 23:21:25 soc-tools sshd[4120]: Invalid user iris-test-nouser from 192.168.56.1 port 50122",
+  "predecoder": {
+    "program_name": "sshd",
+    "timestamp": "Nov 30 23:21:25",
+    "hostname": "soc-tools"
+  },
+  "decoder": {
+    "parent": "sshd",
+    "name": "sshd"
+  },
+  "data": {
+    "srcip": "192.168.56.1",
+    "srcport": "50122",
+    "dstuser": "iris-test-nouser"
+  },
+  "location": "/var/log/auth.log"
+}
