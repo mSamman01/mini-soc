@@ -1,6 +1,6 @@
 # Mini SOC: current status (read this first in a new chat)
 
-_Last updated: 2026-12-07 02:50 (Riyadh). **Milestone 4 (Shuffle) is done** (2026-12-06 UTC): write-up in [m4-automation.md](m4-automation.md). Night session (22:27–23:50 UTC): the 12-06 Wazuh-SOC hang was **a kernel panic** (decoded from VBox.log's register dump); Wazuh-SOC now reboots itself 10 s after a panic and logs kernel messages to `Logs\serial-console.log` on the laptop (crash drill passed: monitoring back in about 2 minutes); the **4.8 attack-then-replay test passed** (detected in about 2 s with soc-tools off, both missed alerts replayed once into IRIS and Shuffle, enriched, sent to Discord, triaged and closed). Cleanup done, five secret scans clean, soc-tools snapshot `m4-done-2026-12-06`. **Next: the user commits and pushes milestone 4, then milestone 5 (response) starts** (step 13). Milestones 1–3 are done_
+_Last updated: 2026-12-07 02:50 (Riyadh). **Milestone 4 (Shuffle) is done** (2026-12-06 UTC): write-up in [m4-automation.md](m4-automation.md). Night session (22:27–23:50 UTC): the 12-06 Wazuh-SOC hang was **a kernel panic** (decoded from VBox.log's register dump); Wazuh-SOC now reboots itself 10 s after a panic and logs kernel messages to `Logs\serial-console.log` on the laptop (crash drill passed: monitoring back in about 2 minutes); the **4.8 attack-then-replay test passed** (detected in about 2 s with soc-tools off, both missed alerts replayed once into IRIS and Shuffle, enriched, sent to Discord, triaged and closed). Cleanup done, five secret scans clean, soc-tools snapshot `m4-done-2026-12-06`. Committed and pushed as `f98faa2`. **Next: milestone 5 (response)** (step 13). Milestones 1–3 are done_
 
 ## Progress
 
@@ -10,12 +10,12 @@ _Last updated: 2026-12-07 02:50 (Riyadh). **Milestone 4 (Shuffle) is done** (202
 | 1 Network visibility (Suricata → Wazuh) | ✅ Done 2026-11-24. See [m1-network-visibility.md](m1-network-visibility.md) |
 | 2 Threat intel (MISP → Wazuh) | ✅ Done 2026-11-29 (commit `1dacd8d`, pushed 2026-11-30). See [m2-threat-intel.md](m2-threat-intel.md) |
 | 3 Case management (DFIR-IRIS) | ✅ Done 2026-12-01 (commit `33e057e`, pushed 2026-12-01). See [m3-case-management.md](m3-case-management.md) |
-| 4 Automation (Shuffle) | ✅ Done 2026-12-06 UTC (2026-12-07 Riyadh): enrichment workflow `minisoc-enrich`, Wazuh → Shuffle live since 2026-12-06 17:39 UTC, replay after outages tested. See [m4-automation.md](m4-automation.md). Commit and push by the user, 2026-12-07 |
+| 4 Automation (Shuffle) | ✅ Done 2026-12-06 UTC (2026-12-07 Riyadh): enrichment workflow `minisoc-enrich`, Wazuh → Shuffle live since 2026-12-06 17:39 UTC, replay after outages tested. See [m4-automation.md](m4-automation.md). Commit `f98faa2` (52 files), pushed 2026-12-07 |
 | 5–9 | Not started |
 
 Every change made to the lab, with its reason and how to undo it: [changelog.md](changelog.md) (milestone 3 rows are already in it). Incident write-ups: [incidents/](incidents/).
 
-**Repo:** everything for milestone 4 (the Shuffle files, the lab apps, the test alerts, the Wazuh integration and replay scripts, the `sysctl` and `grub` files, `m4-automation.md`, 10 screenshots, two new incident files and the updated docs) is committed by the user on 2026-12-07 after Claude's history scan. Record the commit hash at the next session.
+**Repo:** everything for milestone 4 (the Shuffle files, the lab apps, the test alerts, the Wazuh integration and replay scripts, the `sysctl` and `grub` files, `m4-automation.md`, 10 screenshots, two new incident files and the updated docs) is commit **`f98faa2`** (52 files), pushed by the user on 2026-12-07 02:45 Riyadh after Claude's history scan (clean). Changes after it: this status file, and 13 screenshots cropped to the app's content (taskbar, tab bars, browser toolbar and link bubbles removed) on 2026-12-07.
 
 ## Lab inventory (host-only network 192.168.56.0/24, DHCP only hands out .150–.254)
 
@@ -204,6 +204,7 @@ All taken powered off. The current one of each VM is in **bold**.
   Wazuh + soc-tools + victim + Kali doesn't fit. For attack tests, run Wazuh + victim + Kali with soc-tools off. Wazuh + soc-tools with MISP stopped and IRIS running: 1.87 GB free with Chrome open (2026-12-01).
 
 - **If Wazuh-SOC hangs or reboots by itself (since 2026-12-06):** a kernel panic reboots it after 10 s and its message is in `C:\Users\misse\VirtualBox VMs\Wazuh-SOC\Logs\serial-console.log`. **After a hang that needed a power-off, copy that file before starting the VM again** (VirtualBox may start it over at power-on). Then `sudo journalctl --list-boots`, `sudo journalctl -b -1 -n 25`, and the register dump at the end of the hung run's `VBox.log` (VirtualBox keeps only 4 logs: copy it to `_incoming/evidence/`).
+- **Screenshots for the repo (the user's preference, 2026-12-07):** only the app's content: no Windows taskbar, no terminal tab bar, no browser tabs, address bar or link-preview bubble at the bottom. Claude crops them before they go into `docs/screenshots/` (all existing ones were cropped on 2026-12-07).
 - **Attack from Kali, administer from the laptop (lesson of 2026-12-06):** when the laptop is both the attacker and the admin console, an admin login right after a test attack fires rule 40112 (*failures followed by a success*) and looks like a successful brute force.
 
 ## Decisions made
@@ -397,7 +398,7 @@ All taken powered off. The current one of each VM is in **bold**.
       - **Wrap-up:** `m4-automation.md`, README and `wazuh/manager/README.md` sections, 10 screenshots, evidence logs copied to `_incoming/evidence/`; soc-tools cleanup (490 MB of unused images, `~/m4-export`, the four scratch workflows); purge and five secret scans clean; snapshot `m4-done-2026-12-06`; Wazuh-SOC shut down without a new snapshot (unchanged since `shuffle-live-panic-fix-2026-12-06`).
       - **Secrets added on 2026-12-06:** the webhook header value `X-Minisoc-Key` (48 hex characters from `openssl rand -hex 24`) is in Shuffle's webhook trigger and in `/etc/minisoc/shuffle-webhook.json` on Wazuh-SOC (root:wazuh 640, with the webhook URL). The user keeps a copy in a personal Notepad file outside the repo and has **no password manager** (Bitwarden or KeePassXC suggested; the docs' "password manager" means wherever the user keeps secrets). `/root/minisoc-hook-header.txt` on soc-tools was deleted after the manager's config worked.
     - **Rules for secrets in Shuffle (since 2026-12-03, finding 5):** create authentications only in the editor's popup (Setup → Authentication → +), then reload the page before the next save and select them from the dropdown (*Admin → App auth* only lists, edits and deletes them in 2.3.0); run workflows with ▶ or their trigger, never *Test Action*; never put a secret in a normal action parameter; check `status`, not `success`; run `sudo minisoc-secret-scan "<name>"` after every new authentication or workflow change; before every soc-tools snapshot, purge and scan (Routines). Never `docker inspect` an app container unfiltered (its `ACTION` holds the decrypted key while it exists). Keep `/opt/shuffle/shuffle-database` at 750.
-12. **Commit and push milestone 4** (the user, 2026-12-07), after Claude's scan of the whole git history. Record the hash here.
+12. ~~Commit and push milestone 4~~ (done 2026-12-07: `f98faa2`, 52 files, pushed to github.com/mSamman01/mini-soc after a clean history scan).
 13. **Milestone 5 (response), next session:**
     - **Start:** Wazuh-SOC alone first; `sudo journalctl --list-boots` (any unplanned reboot?) and a look at `serial-console.log`; then the soc-tools before-session checks (watchdog kills, `resolvectl dns enp0s3`, settle).
     - **Goal (Project plan):** Wazuh active response blocks the attacking IP on aegis-victim, triggered by Shuffle **only after the analyst approves it inside the workflow**, and it can never run on the laptop.
