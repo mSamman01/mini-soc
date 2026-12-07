@@ -139,6 +139,8 @@ A replayed alert's time to case includes the outage (about 16 minutes in the rep
 | [m4-4-shuffle-run-alert-5.png](screenshots/m4-4-shuffle-run-alert-5.png), [m4-5-shuffle-run-alert-6.png](screenshots/m4-5-shuffle-run-alert-6.png) | The workflow and the two replayed runs: MISP failing as expected, `summary` with `complete: no` |
 | [m4-6-iris-alert-5-comment.png](screenshots/m4-6-iris-alert-5-comment.png), [m4-7-iris-alert-6-comment.png](screenshots/m4-7-iris-alert-6-comment.png) | Shuffle's enrichment comments on the IRIS alerts |
 | [m4-8-iris-alerts-closed.png](screenshots/m4-8-iris-alerts-closed.png) | Alerts 5 and 6 closed as True Positive without impact |
+| [m4-9-discord-enrichment-tests.png](screenshots/m4-9-discord-enrichment-tests.png) | Discord messages from the test alerts (times in Riyadh, 2026-12-06): 8.8.8.8 with VirusTotal and AbuseIPDB (one detection with a good reputation treated as noise), the EICAR hash (VirusTotal 65/73, **HIGH**), hostile text, and the MISP lab indicator with its live match (event 438) |
+| [m4-10-discord-live-and-replay.png](screenshots/m4-10-discord-live-and-replay.png) | Discord messages from the MISP-down test (*live check: no answer*), MISP back (*1 match*), the first live alert (20:44 Riyadh = 17:44 UTC) and the two replayed alerts (02:26 Riyadh = 23:26 UTC) |
 | [incident-2026-12-06-register-decode.png](screenshots/incident-2026-12-06-register-decode.png) | The hung Wazuh-SOC's CPU positions decoded: `stop_this_cpu` and `delay_tsc`, a kernel panic |
 | [incident-2026-12-06-crash-drill-recovery.png](screenshots/incident-2026-12-06-crash-drill-recovery.png) | After the crash drill: new boot, services, integrations and agents back by themselves |
 
@@ -153,5 +155,5 @@ SOAR design and playbook automation (enrichment, conditional branches, joins), t
 - **TLS inside Shuffle's apps for MISP and IRIS:** the catalog MISP app doesn't verify MISP's self-signed certificate (lab network only). Trusting the lab certificates inside the app images is open, and so is `SHUFFLE_SKIPSSL_VERIFY=false`.
 - **The laptop's Sysmon noise** (rules 61634, 92058 and 92213, still from milestone 3) before agent 001 can join the scope.
 - **VirtualBox timing stalls** hit both VMs at the same moments (host side, see the incidents). Watch Wazuh-SOC's serial log and its automatic reboots.
-- **Screenshots still to add:** the Discord messages, and IRIS alert 3's comment before and after the Markdown fix.
+- **Screenshot still to add:** IRIS alert 3's comment before and after the Markdown fix.
 - **Milestone 5** adds the response step: a block on aegis-victim that Shuffle runs only after the analyst approves it in the workflow.
