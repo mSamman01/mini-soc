@@ -23,6 +23,7 @@ Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`
 | `integrations/minisoc-replay.py` | `/var/ossec/integrations/minisoc-replay.py` (root:wazuh, 750) | Sends stored alerts that missed IRIS or Shuffle during an outage (dry run by default) |
 | `sysctl/90-minisoc-panic.conf` | `/etc/sysctl.d/90-minisoc-panic.conf` (644) | Reboot 10 s after a kernel panic instead of staying frozen |
 | `grub/90-minisoc-serial.cfg` | `/etc/default/grub.d/90-minisoc-serial.cfg` (644), then `sudo update-grub` | Kernel messages also go to COM1, which VirtualBox writes to `serial-console.log` in the VM's Logs folder on the laptop |
+| `ossec.conf-active-response.excerpt.txt` | `<global>` `<white_list>` entries, and its own `<command>` and `<active-response>` blocks in `ossec.conf` | The response command `minisoc-block` (firewall-drop, 600 s), bound to agent 002 and to rule 100999, which never fires: only an API request starts it (milestone 5) |
 
 **Never in the repo:** `/etc/minisoc/misp-export.headers` (MISP's API key), `/etc/minisoc/iris-api.key` (IRIS's API key), `/etc/minisoc/shuffle-webhook.json` (Shuffle's webhook URL and secret header), and the MISP, IRIS and Shuffle certificates. `.gitignore` covers `*.headers`, `*.key`, `*.pem` and `shuffle-webhook.json`.
 
@@ -88,6 +89,23 @@ sudo -u wazuh /var/ossec/integrations/minisoc-replay.py --since 2026-12-06T23:05
 ```
 
 It skips alerts IRIS already has (exact Wazuh id) or Shuffle already got (the log), stops if IRIS can't be asked, refuses more than 25 alerts (`--max`) or a window over 7 days, and marks what it sends with a `minisoc_replay` field.
+
+## Active response (milestone 5)
+
+Why and how it was tested: [docs/m5-response.md](../../docs/m5-response.md). The analyst's side: [playbooks/contain-attacking-ip.md](../../playbooks/contain-attacking-ip.md).
+
+- **The command:** `minisoc-block` runs Wazuh's `firewall-drop` (an `iptables` DROP rule in INPUT and FORWARD on the agent) with a 600 s timeout; `ar.conf` lists it as `minisoc-block600`. It is bound to **agent 002 only** and to **rule 100999**, which no rule uses, so no alert starts it by itself: only `PUT /active-response?agents_list=002` does. Rule **651** logs each block and rule **652** each automatic unblock (both level 3).
+- **`<white_list>`** in `<global>`: 192.168.56.1, .20, .30, .105 and 10.0.2.0/24. It only protects responses that a rule starts, **not API requests**, so the Shuffle app *Wazuh Lab* enforces the same list itself.
+- **The API account `shuffle-responder`** (created in *Server management → Security*): role 100 `minisoc-responder` with policy 100 `minisoc-ar-agent002`, `active-response:command` on `agent:id:002`, nothing else; `rbac_mode` is white (everything else denied). It can't list agents or read alerts. **Accepted risk:** RBAC can't limit which command it starts on agent 002.
+- **The other agents refuse responses themselves:** `<active-response><disabled>yes</disabled>` in the agents' own `ossec.conf` on the laptop (001) and soc-tools (003), so the API refuses them for every user, admin included (error 1750).
+- **Checks:**
+  ```bash
+  sudo grep -E 'id.:.65[12].' /var/ossec/logs/alerts/alerts.json | tail -n 4 | grep -oE 'timestamp.:.[^,]*|description.:.[^,]*|srcip.:.[^,]*'   # last blocks and unblocks
+  sudo grep shuffle-responder /var/ossec/logs/api.log | tail -n 10                                                                       # what the responder account asked for
+  ```
+  On the victim: `sudo iptables -S INPUT | grep DROP` and `sudo tail /var/ossec/logs/active-responses.log`.
+- **Undo the whole response setup:** restore `/root/ossec.conf.bak-2026-12-07-m5`, restart the manager, delete the user, role and policy (in that order), and restore the agents' `ossec.conf` backups (`ossec.conf.bak-2026-12-07-m5` on each).
+- **Still open:** the API listens on every interface (port 55000) and Kali can reach it: allow only .1 and .20.
 
 ## If Wazuh-SOC hangs or reboots by itself
 

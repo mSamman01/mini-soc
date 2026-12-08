@@ -1,0 +1,52 @@
+{
+  "timestamp": "2026-12-08T00:05:00.000+0000",
+  "rule": {
+    "level": 10,
+    "description": "[TEST] sshd: brute force from the laptop (allowlisted, must never be offered a block)",
+    "id": "5712",
+    "firedtimes": 1,
+    "mail": false,
+    "groups": [
+      "syslog",
+      "sshd",
+      "authentication_failures"
+    ],
+    "mitre": {
+      "id": [
+        "T1110"
+      ],
+      "tactic": [
+        "Credential Access"
+      ],
+      "technique": [
+        "Brute Force"
+      ]
+    },
+    "frequency": 8
+  },
+  "agent": {
+    "id": "002",
+    "name": "aegis-victim",
+    "ip": "192.168.56.30"
+  },
+  "manager": {
+    "name": "wazuh-manager"
+  },
+  "id": "1700000000.467",
+  "full_log": "Dec  8 00:05:00 aegis-victim sshd[2346]: Invalid user admin from 192.168.56.1 port 41235",
+  "predecoder": {
+    "program_name": "sshd",
+    "timestamp": "Dec  8 00:05:00",
+    "hostname": "aegis-victim"
+  },
+  "decoder": {
+    "parent": "sshd",
+    "name": "sshd"
+  },
+  "data": {
+    "srcip": "192.168.56.1",
+    "srcport": "41235",
+    "dstuser": "admin"
+  },
+  "location": "/var/log/auth.log"
+}

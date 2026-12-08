@@ -1,0 +1,60 @@
+app_version: 1.0.0
+name: Wazuh Lab
+description: "Mini SOC lab app for Wazuh 4.14 active response (milestone 5). check_candidate decides whether one alert deserves a block offer and for which IP; block_ip blocks that IP on aegis-victim (agent 002) for 10 minutes, after the analyst approved. Agent and command are fixed in the code, the lab allowlist is enforced, the Wazuh API certificate is pinned, and the password stays in App auth."
+tags:
+  - SIEM
+categories:
+  - SIEM
+contact_info:
+  name: Mini SOC lab
+  url: https://github.com/mSamman01/mini-soc
+  email: lab@minisoc.test
+authentication:
+  required: true
+  parameters:
+    - name: username
+      description: "Wazuh API user shuffle-responder (one permission: active-response:command on agent:id:002)"
+      example: "shuffle-responder"
+      required: true
+      schema:
+        type: string
+    - name: password
+      description: Its password
+      example: "*****"
+      required: true
+      schema:
+        type: string
+actions:
+  - name: check_candidate
+    description: "Decide whether to offer the analyst a block for one Wazuh alert, and which IP. Reads the alert only: no network calls, the credentials are not used."
+    parameters:
+      - name: alert
+        description: The Wazuh alert as the webhook received it ($exec)
+        multiline: true
+        example: '{"id": "1733241234.12345", "rule": {"id": "5712"}, "agent": {"id": "002"}, "data": {"srcip": "192.168.56.40"}}'
+        required: true
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string
+  - name: block_ip
+    description: "Block one IP on aegis-victim (agent 002) for 10 minutes through the Wazuh API. Run it only after the analyst approved."
+    parameters:
+      - name: ip
+        description: The IP to block, from check_candidate
+        multiline: false
+        example: "192.168.56.40"
+        required: true
+        schema:
+          type: string
+      - name: wazuh_id
+        description: The Wazuh alert id the block answers (optional; written into the victim's response log)
+        multiline: false
+        example: "1733241234.12345"
+        required: false
+        schema:
+          type: string
+    returns:
+      schema:
+        type: string

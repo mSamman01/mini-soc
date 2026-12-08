@@ -1,0 +1,31 @@
+<!-- Mini SOC milestone 5 (response), step 5.1, 2026-12-07: appended to /var/ossec/etc/ossec.conf as its own
+     <ossec_config> section, after the Shuffle integration section.
+
+     minisoc-block runs Wazuh's own firewall-drop script on aegis-victim: an iptables DROP of the alert's srcip.
+     No rule ever starts it. The <active-response> block below is bound only to rule 100999, an ID reserved for
+     this purpose that no rule may ever use (Wazuh doesn't check that a listed rule ID exists). The block's only
+     job is to make Wazuh write the line "minisoc-block600 - firewall-drop - 600" into etc/shared/ar.conf, which
+     the manager shares with every agent. The Wazuh API can then start the command by that name. In the lab the
+     Wazuh Lab app in Shuffle does that, on agent 002 only, after the analyst approves it.
+
+     timeout 600: the agent removes the block by itself after 10 minutes. That is the automatic rollback.
+
+     The allowlist (white_list) is NOT here. It went into the existing <global> section, because a second
+     <global> section resets update_check and cti_url to their defaults. It only covers responses that Wazuh
+     starts from a rule; the API doesn't check it, so the Wazuh Lab app checks the same list itself. -->
+<ossec_config>
+  <command>
+    <name>minisoc-block</name>
+    <executable>firewall-drop</executable>
+    <timeout_allowed>yes</timeout_allowed>
+  </command>
+
+  <active-response>
+    <disabled>no</disabled>
+    <command>minisoc-block</command>
+    <location>defined-agent</location>
+    <agent_id>002</agent_id>
+    <rules_id>100999</rules_id>
+    <timeout>600</timeout>
+  </active-response>
+</ossec_config>

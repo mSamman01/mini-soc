@@ -1,5 +1,6 @@
 # Shuffle v2.3.0 frontend nginx template (/etc/nginx/nginx.conf.tmpl in ghcr.io/shuffle/shuffle-frontend:2.3.0),
-# copied unchanged except for the ssl_protocols line. Mounted read-only by docker-compose.override.yml.
+# copied unchanged except for the ssl_protocols line and the backend_url redirect in the 443 server
+# (milestone 5). Mounted read-only by docker-compose.override.yml.
 user nobody nogroup;
 worker_processes auto;          # auto-detect number of logical CPU cores
 
@@ -94,6 +95,18 @@ http {
 		ssl_ciphers         HIGH:!aNULL:!MD5;
 
 		location / {
+			# Mini SOC (milestone 5): Shuffle's User Input form links end with
+			# backend_url=http://shuffle-backend:5001, an internal Docker address the browser can't use
+			# (blocked as mixed content), so the approval form hangs on "Loading Details...".
+			# Redirect to the same address without that parameter; the form then uses /api on this server.
+			# absolute_redirect off: send a relative Location, so the browser keeps port 3443 (nginx would
+			# otherwise build the address with its own port inside the container, 443).
+			absolute_redirect off;
+			if ($args ~ "^(.*?)&?backend_url=[^&]*(.*)$") {
+				set $minisoc_args $1$2;
+				return 302 $uri?$minisoc_args;
+			}
+
 			# avoid clickjacking
 			add_header X-Frame-Options DENY;
 			# block MIME sniffing
