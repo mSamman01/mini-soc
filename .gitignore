@@ -38,3 +38,8 @@ __pycache__/
 # --- Mini SOC additions (milestone 4) ---
 # The real Shuffle webhook config (URL + secret header) lives only on the Wazuh manager.
 shuffle-webhook.json
+
+# --- Mini SOC additions (milestone 6) ---
+# Velociraptor configs: the server config holds the CA private key, client and API configs hold enrollment or API credentials.
+*.config.yaml
+!*.example.config.yaml

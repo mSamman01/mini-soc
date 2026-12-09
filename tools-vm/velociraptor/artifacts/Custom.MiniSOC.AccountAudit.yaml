@@ -1,0 +1,66 @@
+name: Custom.MiniSOC.AccountAudit
+author: Mini SOC lab, milestone 6
+description: |
+  Read-only account checks on a Linux endpoint, written for the Mini SOC
+  investigation of IRIS case #2 (leftover accounts svc_backup and aegis-exec).
+
+  ShadowState: one row per account in /etc/shadow with its password state
+  (locked, password set, empty), the last password change and the account
+  expiry date. The password hash itself is never returned.
+
+  SudoersFiles: /etc/sudoers and every file in /etc/sudoers.d, with mode,
+  size and modification time.
+
+  SudoersRules: the active lines of those files (comments and blank lines
+  removed; include directives kept).
+
+  LdPreload: /etc/ld.so.preload, if it exists (a rootkit persistence spot,
+  ATT&CK T1574.006). No row means the file doesn't exist.
+
+type: CLIENT
+
+precondition: SELECT OS FROM info() WHERE OS = 'linux'
+
+sources:
+  - name: ShadowState
+    query: |
+      LET Accounts = SELECT * FROM split_records(
+          filenames="/etc/shadow", regex=":",
+          columns=["User", "Hash", "LastChange", "MinDays", "MaxDays",
+                   "WarnDays", "InactiveDays", "Expire", "Reserved"])
+
+      SELECT User,
+             Hash =~ "^!" AS Locked,
+             Hash =~ "[$]" AS PasswordSet,
+             Hash = "" AS EmptyPassword,
+             Hash =~ "[$]" AND NOT (Hash =~ "^!") AS PasswordLoginPossible,
+             if(condition=LastChange,
+                then=timestamp(epoch=int(int=LastChange) * 86400)) AS PasswordChanged,
+             if(condition=Expire,
+                then=timestamp(epoch=int(int=Expire) * 86400),
+                else="never") AS AccountExpires
+      FROM Accounts
+
+  - name: SudoersFiles
+    query: |
+      SELECT OSPath, Mode.String AS Mode, Size, Mtime
+      FROM glob(globs=["/etc/sudoers", "/etc/sudoers.d/*"])
+
+  - name: SudoersRules
+    query: |
+      SELECT * FROM foreach(
+        row={
+          SELECT OSPath FROM glob(globs=["/etc/sudoers", "/etc/sudoers.d/*"])
+        },
+        query={
+          SELECT OSPath, Line
+          FROM parse_lines(filename=OSPath)
+          WHERE Line =~ "[^[:space:]]"
+            AND (NOT (Line =~ "^[[:space:]]*#") OR Line =~ "^#include")
+        })
+
+  - name: LdPreload
+    query: |
+      SELECT OSPath, Size, Mtime,
+             read_file(filename=OSPath, length=4096) AS Content
+      FROM glob(globs="/etc/ld.so.preload")

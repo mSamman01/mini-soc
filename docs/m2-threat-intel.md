@@ -72,7 +72,7 @@ Each record's level comes from the record itself, not from the order in which a 
 - **Two checks that mattered:**
   - Suricata's EVE log writes `flow`, `http`, `dns`, `tls`, `fileinfo` and other protocol records, not only `alert`. With alerts only, a plain connection to a bad IP would give the MISP rules nothing to match.
   - `eve.json` was empty at first. The boot-time log rotation (`copytruncate`) had emptied it, and Suricata needs about 3½ minutes to load its 53,593 rules, although systemd already reports it as `active`. A check of the file Suricata had open (`/proc/<pid>/fd`) ruled out a broken rotation.
-- **Test:** Kali served a page with `python3 -m http.server 8080 --bind 192.168.56.40`; the victim ran `curl -s -m 5 http://192.168.56.40:8080/` **once**, at 00:17:42 UTC.
+- **Test:** Kali served a page with `python3 -m http.server 8080 --bind 192.168.56.40`; the victim ran `curl -s -m 5 http://192.168.56.40:8080/` at 00:17:42 UTC. **Correction (2026-12-09, found during the milestone 6 investigation):** this line said "once". The victim's shell history (rows 188 and 204) and Wazuh's alert archive show a **second run at 00:59:20 UTC** (Suricata flow `1702097876388695`, victim port 54854), after the rule tuning below; it raised 100201, 100202, 100203 and 100204, one alert each. The results in this section are from the first run.
 
 **Result with the first two rules: 4 alerts, all level 10, all with the same `flow_id`:**
 
