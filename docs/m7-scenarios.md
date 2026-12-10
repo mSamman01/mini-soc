@@ -1,6 +1,6 @@
 # Milestone 7: End-to-end scenarios
 
-_Status: in progress. Step 0 (detection gaps) done on 2026-12-10, 00:00–00:44 UTC; scenario 1 done on 2026-12-10, 14:04–15:52 UTC. Every step is an entry in [status.md](status.md) (7.0–7.13) and every lab change a row in [changelog.md](changelog.md)._
+_Status: in progress. Step 0 (detection gaps) done on 2026-12-10, 00:00–00:44 UTC; scenario 1 done on 2026-12-10, 14:04–15:52 UTC; scenario 2 done on 2026-12-10, 21:24–22:50 UTC (2026-12-11 Riyadh). Every step is an entry in [status.md](status.md) (7.0–7.16) and every lab change a row in [changelog.md](changelog.md)._
 
 **Goal:** five attack scenarios, each taken through the whole pipeline (detect → enrich → case → investigate → respond → close), each with a playbook and measured times.
 
@@ -10,8 +10,8 @@ _Status: in progress. Step 0 (detection gaps) done on 2026-12-10, 00:00–00:44 
 |---|---|---|
 | 0 | Close the detection gaps found in milestone 6 | **Done** (below) |
 | 1 | SSH brute force from Kali | **Done** 2026-12-10 ([below](#scenario-1-ssh-brute-force-from-kali)) |
-| 2 | Port scan and service discovery | Next |
-| 3 | EICAR test file downloaded on aegis-victim | |
+| 2 | Port scan and service discovery | **Done** 2026-12-10 ([below](#scenario-2-port-scan-and-service-discovery-from-kali)) |
+| 3 | EICAR test file downloaded on aegis-victim | Next |
 | 4 | Connection to a lab IP that MISP lists as malicious | |
 | 5 | Persistence on aegis-victim (cron job) | |
 
@@ -147,3 +147,104 @@ At 14:41 and 14:50 UTC, while the replay ran, IRIS filled up with **"Possible ke
 Shuffle's session-end routine: 0 waiting runs; **101 of 152 run records still held the responder password** (finished `minisoc-enrich` runs) and were deleted, with the orphaned run `f363b81d…` of 2026-12-03; indices merged; all six secrets found in **0 places**; Shuffle stopped. Shutdown 15:51–15:52 UTC with snapshots `m7-s1-done-2026-12-10` on aegis-victim and soc-tools (Wazuh-SOC unchanged, no snapshot).
 
 Scenario 1 touches the security operations and incident response material in CompTIA CySA+ CS0-004: brute-force indicators, SIEM scoping, threat-intel matching, approval-gated containment, corroborating evidence from the endpoint, false-positive analysis and tuning, and case documentation.
+
+## Scenario 2: port scan and service discovery from Kali
+
+**Run:** 2026-12-10 (UTC; 2026-12-11 in Riyadh), rules and phase 1 21:24–22:02 UTC, phase 2 22:02–22:50 UTC. **Case:** IRIS #4, closed about 22:41 UTC as *True positive without impact*. **Playbook:** [port-scan.md](../playbooks/port-scan.md). **Attack files:** [scenarios/2-port-scan](../scenarios/2-port-scan/README.md).
+
+**The attack:** Nmap on Kali (192.168.56.40) against aegis-victim, with the same command as the milestone 1 test so the two runs can be compared: `nmap -sS -sV -O -T4 -n 192.168.56.30` (SYN scan of the 1,000 most common TCP ports, service versions, OS guess, no DNS). 11.97 s; 22/tcp open (OpenSSH 9.6p1 Ubuntu 3ubuntu13.20), 999 ports closed, no exact OS match. The script has the same four guards as scenario 1 and asks for the sudo password *before* printing its start time, so typing doesn't blur the timing.
+
+### Before the attack: one alert per probed port
+
+Kali is on the MISP indicator list (test event 438). Each probed port leaves one Suricata `flow` record with no application protocol, and each of those matched rule 100200 at **level 10**: a 1,000-port scan would have meant about **1,000 IRIS alerts and 1,000 Shuffle runs** (milestone 2 flagged this as still open). Nmap's OS detection adds about 40 malformed packets, and Suricata's decoder events about them (`SURICATA ICMPv4 unknown code`, `SURICATA TCP wscale over maximum`) matched 100202 at **level 12**.
+
+**Decision (the user's, before the run): fix it in the rules, not with a rate limit in the integrations.** Three rules in [misp_ioc_rules.xml](../wazuh/manager/rules/misp_ioc_rules.xml):
+
+| Rule | Level | What it does |
+|---|---|---|
+| 100206 | 5 | A Suricata `flow` record from a MISP-listed **source** with no application protocol: a probe. Stays searchable as context. It sits after 100204 in the file, because Wazuh tries a rule's children in file order, so flows that carry a protocol still go to 100204/100205 |
+| 100207 | 12 | **One alert per scan:** 20 probe records from the same source within 2 minutes (`frequency="20" timeframe="120"`, `same_field src_ip`), then quiet for 10 minutes (`ignore="600"`). ATT&CK T1046 |
+| 100208 | 6 | Suricata's own decoder and stream events (signature starting `SURICATA `) from a MISP-listed IP: malformed packets, not an attack signature |
+
+Only the inbound side is lowered: a lab host that opens a connection **to** a MISP-listed IP (100201) keeps level 10 even with no data, because that is the command-and-control case of scenario 4. A test set of 30 records ([scan-logtest.jsonl](../wazuh/manager/tests/scan-logtest.jsonl)) checked every branch; 100207 fired exactly once, on the 20th probe; the two earlier test sets still passed.
+
+### Detection (phase 1, soc-tools off)
+
+**1,123 Wazuh alerts mentioned 192.168.56.40, all on aegis-victim; 19 at level 10 or more.** Without the new rules, about 1,122 would have been level 10 or more.
+
+| Rule | Level | Count | What |
+|---|---|---|---|
+| 100206 | 5 | 1,064 | Probe records (one per probed port, plus the OS-detection and service probes) |
+| 100208 | 6 | 39 | Suricata decoder events from the OS-detection packets (the same 39 as in milestone 1) |
+| 100202 | 12 | 12 | Real signatures: 5 × `ET SCAN NMAP OS Detection Probe`, 4 × `ET SCAN Suspicious inbound to …` (database ports), `ET SCAN Potential SSH Scan`, `ET SCAN Potential VNC Scan`, and the guard's ping |
+| 100205 | 10 | 5 | Nmap `-O`'s UDP probe to a closed port (34132), sent with junk data, so `app_proto: failed`; one per OS-detection try (no exact match, so Nmap tried 5 times) |
+| 100200 | 10 | 1 | The `ssh` record of the `-sV` probe of port 22 |
+| 100204 | 5 | 1 | Its flow summary |
+| **100207** | **12** | **1** | **The scan summary** |
+
+| Time (UTC) | After the start | Event |
+|---|---|---|
+| 21:56:57.986 | −5.6 s | The guard's ping (`GPL ICMP PING *NIX`), before the sudo prompt |
+| 21:57:03.577 | 0 | Nmap starts |
+| 21:57:03.918 | +0.34 s | Suricata: first `ET SCAN Suspicious inbound …` |
+| **21:57:04** | **≈ 1 s** | **First Wazuh alerts at level 10+** (100202) |
+| 21:57:15.612 | +12 s | Nmap ends |
+| 21:57:40–21:57:50 | +37–47 s | 5 × 100205 (the UDP probes' flows) |
+| 22:00:12–22:00:21 | +3 min 9 s to +3 min 18 s | All 1,064 probe records arrive in one burst, when Suricata times the flows out |
+| **22:00:17** | **+3 min 14 s** | **100207: "MISP-listed IP 192.168.56.40 probed many ports or hosts within 2 minutes"** |
+| 22:00:18 | | 100200 (the `ssh` record, written at flow end) |
+| 22:02:20 | | The guard ping's ICMP flow record (ICMP flows time out after 5 minutes): now 100206, level 5. In scenario 1 this late record was a level-10 alert that missed the replay |
+
+**Two detection times.** The individual probes were flagged within about a second (network sensor, MISP match plus Suricata signatures), but the alert that says *this is a port scan* came 3 min 14 s after the start: Suricata writes a flow record only when the flow times out, so a correlation rule built on flow records can't be faster than the flow timeout.
+
+**Compared with milestone 1** (same command, 2026-11-23, before MISP and these rules): 51 Suricata alerts reached Wazuh at level 3, none of them ever shown to an analyst. Now the same recon gives 19 alerts worth a look and one alert that names it.
+
+![Wazuh: the 19 alerts of level 10+ from the scan](screenshots/m7-2-1-wazuh-scan-level10-alerts.png)
+
+![Wazuh: the per-port probe records at level 5 and the one scan alert (1,066 hits including the late ICMP flow)](screenshots/m7-2-2-wazuh-scan-probe-records.png)
+
+### Response, investigation and closure (phase 2, Kali off, soc-tools on)
+
+- **Replay:** soc-tools booted, Shuffle started at 22:09:51 and its backend answered after 68 s. `minisoc-replay.py`: dry run **19 in scope**, then `--send`, 22:13:00–22:22:55, 19 of 19 without errors (about 31 s per alert: the 20 s pace plus the IRIS and Shuffle calls). IRIS alerts #420–#438.
+- **Enrichment:** Shuffle's comment on the scan alert #437 (22:23:08): *HIGH*, "the Wazuh rule matched a MISP indicator; live check: no answer" (MISP itself is stopped for RAM; lab IPs go to MISP only, never to VirusTotal or AbuseIPDB).
+- **Containment:** **Continue at 22:14:52 UTC** (note: "MISP-listed IP 192.168.56.40 scanning aegis-victim (T1046); temporary block approved"); one `PUT /active-response` from `shuffle-responder` in the Wazuh API log; rule 651 at 22:14:53. The 22:00 alerts fell into a new 10-minute slice and produced a **second offer** for the same IP, answered **Stop** at about 22:24 ("duplicate offer, block already active").
+- **The block lifted 134 s late:** `firewall-drop` removed the rule at 22:27:06, **734 s** after adding it (600 s configured; scenario 1: exactly 600 s). Only one API call reached Wazuh, no second add reached the victim, and it was the first block since the victim booted, so it isn't the repeated-offender timeout. Cause not found; watch for it in scenario 3.
+- **Investigation:** Velociraptor collection `F.DCDIIJKGNF1S0` (22:35:58 UTC), two questions:
+  1. *What did the attacker learn?* `Linux.Network.NetstatEnriched`: 6 sockets. The only port listening on a reachable address is **22/tcp, held by systemd (PID 1)**: Ubuntu 24.04 uses socket activation for SSH, so systemd holds the port and starts sshd per connection. DNS (systemd-resolved) listens on 127.0.0.53 and 127.0.0.54 only. The other two sockets are the Wazuh agent (to .105:1514) and the Velociraptor client (to .20:8000). The host's own view matches Nmap's: nothing exposed that Nmap missed.
+  2. *Did anything follow the scan?* `Linux.Sys.LastUserLogin`: 36 logins, `labadmin` × 32 and `svc_backup` × 4 (2026-11-17), **all from 192.168.56.1**; no socket to or from .40; no level-10+ Wazuh alert from .40 after 22:00:18.
+- **Case #4:** alert #437 (100207) merged into a new case, the other 18 into it (the IRIS batch-merge workaround from scenario 1); asset aegis-victim *not compromised*; IOC 192.168.56.40; closing note with both questions, timeline and metrics; classification *Information-Gathering: Scanning*; severity **Low** (recon only, contained, no follow-up); **closed about 22:41 UTC as *True positive without impact***.
+
+![IRIS: the replayed alerts and Shuffle's enrichment comment on the scan alert](screenshots/m7-2-3-iris-alerts-and-enrichment.png)
+
+![IRIS case #4 with its 19 alerts](screenshots/m7-2-4-iris-case4-opened.png)
+
+![Velociraptor: logins by source and the socket list on the victim](screenshots/m7-2-5-velociraptor-logins-and-sockets.png)
+
+![IRIS case #4, closed](screenshots/m7-2-6-iris-case4-closed.png)
+
+![IRIS case #4: the closing note](screenshots/m7-2-7-iris-case4-closing-note.png)
+
+### Metrics
+
+| Metric | Value |
+|---|---|
+| Time to detect (first Wazuh alert at level 10+) | about 1 s (Suricata 0.34 s) |
+| Time to recognise the scan as a scan (100207) | 3 min 14 s (Suricata's flow timeout) |
+| Phase gap (attack end to replay) | about 16 min (lab RAM constraint) |
+| Time to respond (first replayed alert to approved block) | 1 min 52 s |
+| Block duration | 734 s (600 s configured) |
+| Time to close (first IRIS alert 22:13 to case closed about 22:41) | about 28 min |
+| Alerts → level 10+ → approvals → cases | 1,123 → 19 → 1 (plus 1 declined duplicate) → 1 |
+
+### Other findings
+
+- **The late-flow gap is real.** The 19 alerts spanned two of Shuffle's 10-minute slices (21:57 and 22:00), so the same attacker was offered twice. The fix is still open: key the de-duplication on a longer window, or never offer a block for `event_type: flow`.
+- **The Velociraptor client on the victim is busy while connected, not while disconnected.** 6 s of CPU in its first 4 min 48 s (server off), 1,080 s at 53 min, 1,498 s at 67 min: **418 s in the last 13 min 26 s with the server up**, about half a CPU, mostly system time. Yesterday's guess (a reconnect loop while the server is off) is wrong. Next: look at the client's event monitoring artifacts and its logs.
+- **Integration rate limit:** not needed for this scenario once the rules were fixed; it stays in the backlog as storm protection for other noisy rules.
+- **Laptop noise in the same window:** 22 level-10+ alerts from agent 001 (Sysmon rules 61634, 92058, 92213, 92041 and one rule 204 "agent event queue flooded"), outside the IRIS scope. Backlog: Sysmon tuning.
+
+### Session end
+
+Shuffle's session-end routine: 0 waiting and 0 executing runs; **18 of 69 run records held the responder password** (the 17 runs that offered nothing and the run answered with Stop; the approved run was clean, as finding 12 predicts) and were deleted; indices merged; all six secrets found in **0 places**; Shuffle stopped. Shutdown 22:49 UTC with snapshots `m7-s2-done-2026-12-10` on aegis-victim, soc-tools and Wazuh-SOC (rules changed). Hands-on time: about 1 h 26 min, with no storm this time.
+
+Scenario 2 touches the security operations and incident response material in CompTIA CySA+ CS0-004: reconnaissance indicators, correlation rules and alert tuning against alert fatigue, validating detections before deploying them, threat-intel matching, approval-gated containment and its verification, attack-surface validation from the endpoint, and case documentation.

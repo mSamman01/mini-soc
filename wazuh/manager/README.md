@@ -11,7 +11,7 @@ Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`
 | `chrony/minisoc.conf` | `/etc/chrony/conf.d/minisoc.conf` | The lab's NTP server |
 | `scripts/misp-cdb-export` | `/usr/local/sbin/misp-cdb-export` (root, 755) | Builds the CDB list of MISP IP indicators |
 | `systemd/misp-cdb-export.service`, `.timer` | `/etc/systemd/system/` | Runs the export daily at 01:00 UTC, retries every 15 min on failure (8 tries in 3 h) |
-| `rules/misp_ioc_rules.xml` | `/var/ossec/etc/rules/misp_ioc_rules.xml` (wazuh:wazuh, 660) | Rules 100200–100205 |
+| `rules/misp_ioc_rules.xml` | `/var/ossec/etc/rules/misp_ioc_rules.xml` (wazuh:wazuh, 660) | Rules 100200–100208: MISP indicator matches (100200–100205, 2026-11-28) and, since 2026-12-10, scans from a MISP-listed IP: per-probe records at level 5 (100206), one scan alert per burst (100207, level 12, T1046) and Suricata decoder events at level 6 (100208). sha256 `5b4b1b8a…6b738127` |
 | `rules/minisoc_persistence_rules.xml` | `/var/ossec/etc/rules/minisoc_persistence_rules.xml` (wazuh:wazuh, 660) | Rules 100300–100313: account changes, privileged-group changes and persistence locations (milestone 7 step 0, [write-up](../../docs/m7-scenarios.md)). The file rules need the victim's real-time monitoring ([excerpt](../../lab-vms/aegis-victim/ossec.conf-syscheck-persistence.excerpt.txt)) |
 | `ossec.conf-misp-list.excerpt.txt` | `<ruleset>` section of `/var/ossec/etc/ossec.conf` | The `<list>etc/lists/misp-ip</list>` line that registers the list |
 | `tests/` | `/home/msamman` (moved from `/home/wazuh` on 2026-12-01) | `wazuh-logtest` test sets and the expected output ([README](tests/README.md)) |

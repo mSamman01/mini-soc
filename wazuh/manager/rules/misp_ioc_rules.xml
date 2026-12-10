@@ -2,7 +2,8 @@
      The list etc/lists/misp-ip is built by /usr/local/sbin/misp-cdb-export from MISP's
      published, IDS-flagged IP attributes, with MISP's warning lists applied.
      Levels (2026-11-28): 12 = MISP indicator + Suricata signature on the same event,
-     10 = MISP indicator, 5 = a record that repeats one already alerted on (kept as context). -->
+     10 = MISP indicator, 5 = a record that repeats one already alerted on (kept as context).
+     Added 2026-12-11 (milestone 7, scenario 2): 100206-100208 for scans from a MISP-listed IP. -->
 <group name="misp,threat_intel,">
 
   <rule id="100200" level="10">
@@ -44,6 +45,46 @@
     <if_sid>100204</if_sid>
     <field name="app_proto">^failed$</field>
     <description>MISP IOC match: unidentified protocol between $(src_ip) and $(dest_ip) (Suricata flow)</description>
+  </rule>
+
+  <!-- Scans from a MISP-listed IP (milestone 7 scenario 2, 2026-12-11).
+       A port scan leaves one Suricata flow record per probed port, with no application protocol
+       (Nmap's SYN probe gets a RST back, and no data is sent). Each one matched 100200 at level 10,
+       so a 1,000-port scan meant about 1,000 IRIS alerts and Shuffle runs. Inbound probe records now
+       stay at level 5 as context, and 100207 raises one summary alert per burst.
+       Only the inbound side (100200: the MISP-listed IP started the flow) is lowered. A lab host that
+       opens a connection TO a MISP-listed IP (100201) keeps level 10, even with no data: that is the
+       command-and-control case of scenario 4.
+       100206 must stay after 100204 in this file: Wazuh tries a rule's children in file order, so
+       flow records that carry an application protocol are taken by 100204/100205 first. -->
+  <rule id="100206" level="5">
+    <if_sid>100200</if_sid>
+    <field name="event_type">^flow$</field>
+    <description>MISP IOC match, probe with no application data: $(src_ip) to $(dest_ip) port $(dest_port) (Suricata flow)</description>
+  </rule>
+
+  <!-- One alert per scan: 20 probe records from the same MISP-listed source within 2 minutes.
+       ignore="600": after it fires, the rule stays quiet for 10 minutes, so a 1,000-port scan
+       gives one alert, not 50. The quiet time covers every source: a second scanner within those
+       10 minutes is only visible as 100206 records (accepted for the lab). -->
+  <rule id="100207" level="12" frequency="20" timeframe="120" ignore="600">
+    <if_matched_sid>100206</if_matched_sid>
+    <same_field>src_ip</same_field>
+    <description>MISP-listed IP $(src_ip) probed many ports or hosts within 2 minutes: possible network scan (Suricata flows)</description>
+    <mitre>
+      <id>T1046</id>
+    </mitre>
+    <group>recon,</group>
+  </rule>
+
+  <!-- Suricata's own decoder and stream events ("SURICATA ICMPv4 unknown code", "SURICATA TCP wscale
+       over maximum") report malformed packets, such as Nmap's OS-detection probes, not an attack
+       signature. From a MISP-listed IP they were level 12 under 100202 (39 of them in the milestone 1
+       scan); they stay visible here at level 6. -->
+  <rule id="100208" level="6">
+    <if_sid>100202</if_sid>
+    <field name="alert.signature">^SURICATA\s</field>
+    <description>MISP IOC + Suricata protocol anomaly: $(alert.signature) ($(src_ip) to $(dest_ip))</description>
   </rule>
 
 </group>

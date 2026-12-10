@@ -80,3 +80,36 @@ sudo /var/ossec/bin/wazuh-logtest < accounts-logtest.txt 2>&1 \
 
 Line 9 exists because the first version of 100303 (a child of 2961 only) passed lines 1–8 but missed the real `lxd` change in the live test.
 
+# Tests for the scan rules (100206–100208)
+
+| File | What it is |
+|---|---|
+| `scan-logtest.jsonl` | 30 **synthetic** Suricata records (2026-12-10), modelled on the real milestone 2 records and on Nmap's probes: Kali (192.168.56.40) is the source unless noted. Record 1: an `ET SCAN Potential SSH Scan` alert; 2: a `SURICATA ICMPv4 unknown code` decoder event; 3: a flow summary with `app_proto: ssh`; 4: a flow with `app_proto: failed`; 5: the victim opening a connection **to** Kali with no data (the scenario 4 case); 6–30: 25 probe flows from Kali to closed TCP ports (SYN, then RST) |
+| `scan-logtest.expected.txt` | What `wazuh-logtest` returned for it on 2026-12-10 at 21:39 UTC, with the rule file at sha256 `5b4b1b8a1a28d3c115bdfba0b49095f4fb82f1797f8ba0252cc2e60a6b738127` |
+
+## Running the test
+
+On the Wazuh manager, with the test files in the current folder (the rule file must be installed; the manager doesn't need a restart):
+
+```bash
+sudo /var/ossec/bin/wazuh-logtest < scan-logtest.jsonl 2>&1 \
+  | grep -E "^\s+(id|level|description): '" \
+  | diff - scan-logtest.expected.txt && echo PASS
+```
+
+It needs 192.168.56.40 on the MISP list. `wazuh-logtest` keeps the history of its session, so the frequency rule 100207 can be tested with one input file.
+
+## Expected results
+
+| # | Record | Rule | Level |
+|---|---|---|---|
+| 1 | `alert`, ET SCAN Potential SSH Scan | 100202 | 12 |
+| 2 | `alert`, SURICATA ICMPv4 unknown code | 100208 | 6 |
+| 3 | `flow`, `app_proto: ssh` | 100204 | 5 (unchanged) |
+| 4 | `flow`, `app_proto: failed` | 100205 | 10 (unchanged) |
+| 5 | `flow`, victim → Kali, no `app_proto` | 100201 | 10 (unchanged: outbound to a MISP IP keeps its level) |
+| 6–24 | probe flows 1–19 | 100206 | 5 |
+| 25 | probe flow 20 | **100207** | **12** (fires on the 20th probe) |
+| 26–30 | probe flows 21–25 | 100206 | 5 (100207 stays quiet for 600 s) |
+
+The milestone 2 set (`misp-logtest-5f.jsonl`) and the account set (`accounts-logtest.txt`) still pass with the new rules (`PASS-5f`, `PASS-accounts`, 2026-12-10 21:39 UTC).

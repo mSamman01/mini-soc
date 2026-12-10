@@ -137,6 +137,6 @@ Threat intelligence platforms and OSINT feeds, information-sharing scope (distri
 
 ## Still open
 
-- **Scans from a MISP IP** still give one level-10 alert per probed port (flow records without a protocol). A frequency rule (many MISP hits from one source in a short time → one summary alert) belongs in milestone 7, scenario 2, before Shuffle reacts to level 10 and up.
+- ~~**Scans from a MISP IP** still give one level-10 alert per probed port (flow records without a protocol).~~ Done in milestone 7, scenario 2 (2026-12-10): probe records are level 5 (100206), one frequency rule raises a single scan alert (100207), and Suricata's decoder events are level 6 (100208). See [m7-scenarios.md](m7-scenarios.md#before-the-attack-one-alert-per-probed-port).
 - **Tag event 438** (for example `tlp:clear` plus a lab-test tag); MISP warns that it has no tags or galaxy clusters.
 - **Upgrade MISP to 2.5.53**, renew the export key before 2027-06-01, and rotate the admin password before MISP is used for anything beyond the lab.
