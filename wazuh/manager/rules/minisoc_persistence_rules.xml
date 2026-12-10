@@ -1,0 +1,103 @@
+<!-- Mini SOC: account changes and persistence locations (milestone 7 step 0, 2026-12-10).
+     Rules 100300-100319. They raise events that the default ruleset keeps below the
+     IRIS threshold (level 10), found as gaps in the milestone 6 investigation:
+       - a new login account was level 8, an account deletion level 3;
+       - "usermod -aG sudo" matched no rule at all; "gpasswd -a" was level 5 for the group sudo
+         and level 2 (below the alert threshold, so no alert at all) for any other group;
+       - a new file in /etc/sudoers.d or an authorized_keys file raised no alert.
+     The file rules need real-time file integrity monitoring of those paths on the agent
+     (lab-vms/aegis-victim/ossec.conf-syscheck-persistence.excerpt.txt).
+     Tested with wazuh/manager/tests/accounts-logtest.txt. -->
+
+<group name="minisoc,account_changes,">
+
+  <!-- A login account (UID 1000 or more). Package system accounts (UID below 1000) stay at 5902's level 8. -->
+  <rule id="100300" level="10">
+    <if_sid>5902</if_sid>
+    <regex type="pcre2">UID=[1-9][0-9]{3,},</regex>
+    <description>Mini SOC: new login account created (UID 1000 or more)</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+  </rule>
+
+  <!-- userdel writes "delete user '<name>'"; 5903 also covers group removals, which stay at level 3. -->
+  <rule id="100301" level="10">
+    <if_sid>5903</if_sid>
+    <match>delete user '</match>
+    <description>Mini SOC: local account deleted</description>
+    <mitre>
+      <id>T1531</id>
+    </mitre>
+  </rule>
+
+  <!-- "usermod -aG <group> <user>" writes "add '<user>' to group '<group>'" and the same for the
+       shadow group; only the first line is matched, so one change gives one alert.
+       No default rule matches these lines, so this rule has no parent. -->
+  <rule id="100302" level="12">
+    <program_name>^usermod$</program_name>
+    <regex type="pcre2">add '[^']+' to group '(sudo|admin|wheel|docker|lxd)'</regex>
+    <description>Mini SOC: account added to a privileged group with usermod</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+  <!-- "gpasswd -a <user> <group>" writes "user <user> added by <admin> to group <group>".
+       Default rule 2960 (level 2, "User added to group.") matches every such line; its child 2961
+       (level 5) only the group sudo. Wazuh checks a rule's children in load order and takes the
+       first match, so for sudo 2961 wins before any custom child of 2960 is tried. This rule is
+       therefore a child of both: of 2961 for sudo, of 2960 for the other groups.
+       (Fixed 2026-12-10: as a child of 2961 only, "gpasswd -a mst-test lxd" raised no alert.) -->
+  <rule id="100303" level="12">
+    <if_sid>2960, 2961</if_sid>
+    <regex type="pcre2">to group (sudo|admin|wheel|docker|lxd)$</regex>
+    <description>Mini SOC: account added to a privileged group with gpasswd</description>
+    <mitre>
+      <id>T1098</id>
+    </mitre>
+  </rule>
+
+</group>
+
+<group name="minisoc,persistence,syscheck,">
+
+  <!-- 550 = file changed, 553 = file deleted, 554 = file added (file integrity monitoring). -->
+
+  <rule id="100310" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/sudoers(\.d/.*)?$</field>
+    <description>Mini SOC: sudoers changed ($(file))</description>
+    <mitre>
+      <id>T1548.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="100311" level="12">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">/\.ssh/authorized_keys2?$</field>
+    <description>Mini SOC: SSH authorized_keys changed ($(file))</description>
+    <mitre>
+      <id>T1098.004</id>
+    </mitre>
+  </rule>
+
+  <rule id="100312" level="10">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^(/etc/crontab$|/etc/cron\.d/|/var/spool/cron/)</field>
+    <description>Mini SOC: cron job changed ($(file))</description>
+    <mitre>
+      <id>T1053.003</id>
+    </mitre>
+  </rule>
+
+  <rule id="100313" level="10">
+    <if_sid>550,553,554</if_sid>
+    <field name="file" type="pcre2">^/etc/systemd/system/</field>
+    <description>Mini SOC: systemd unit changed ($(file))</description>
+    <mitre>
+      <id>T1543.002</id>
+    </mitre>
+  </rule>
+
+</group>

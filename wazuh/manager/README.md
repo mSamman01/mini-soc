@@ -12,8 +12,10 @@ Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`
 | `scripts/misp-cdb-export` | `/usr/local/sbin/misp-cdb-export` (root, 755) | Builds the CDB list of MISP IP indicators |
 | `systemd/misp-cdb-export.service`, `.timer` | `/etc/systemd/system/` | Runs the export daily at 01:00 UTC, retries every 15 min on failure (8 tries in 3 h) |
 | `rules/misp_ioc_rules.xml` | `/var/ossec/etc/rules/misp_ioc_rules.xml` (wazuh:wazuh, 660) | Rules 100200–100205 |
+| `rules/minisoc_persistence_rules.xml` | `/var/ossec/etc/rules/minisoc_persistence_rules.xml` (wazuh:wazuh, 660) | Rules 100300–100313: account changes, privileged-group changes and persistence locations (milestone 7 step 0, [write-up](../../docs/m7-scenarios.md)). The file rules need the victim's real-time monitoring ([excerpt](../../lab-vms/aegis-victim/ossec.conf-syscheck-persistence.excerpt.txt)) |
 | `ossec.conf-misp-list.excerpt.txt` | `<ruleset>` section of `/var/ossec/etc/ossec.conf` | The `<list>etc/lists/misp-ip</list>` line that registers the list |
 | `tests/` | `/home/msamman` (moved from `/home/wazuh` on 2026-12-01) | `wazuh-logtest` test sets and the expected output ([README](tests/README.md)) |
+| `scripts/alert-archive-grep.py` | Copied to `/tmp`, run with Wazuh's Python, removed | Read-only search of the daily alert archive (`/var/ossec/logs/alerts/`), in date order, with totals by rule, agent and day |
 | `scripts/misp-alerts.py` | Anywhere on the manager | Lists recent MISP alerts from `alerts.json` |
 | `integrations/custom-iris.py` | `/var/ossec/integrations/custom-iris.py` (root:wazuh, 750) | Sends Wazuh alerts to DFIR-IRIS as IRIS alerts (milestone 3) |
 | `ossec.conf-iris-integration.excerpt.txt` | End of `/var/ossec/etc/ossec.conf`, as its own `<ossec_config>` section | The `<integration>` block that runs the script for alerts of level 10 and up |

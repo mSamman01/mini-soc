@@ -1,0 +1,15 @@
+accounts-logtest.txt - wazuh-logtest input for the account rules (milestone 7 step 0).
+Line 1: real (aegis-victim, 2026-11-17, Aegis setup). Line 3: real (2026-12-09 cleanup).
+Line 9: real (2026-12-10 live test, gpasswd -a mst-test lxd; it raised no alert before the fix).
+Lines 2, 4-8: synthetic, in the formats useradd, userdel, usermod and gpasswd write on Ubuntu 24.04.
+Expected after the rules: 1 -> 100300 (10); 2 -> 5902 only (8, system account);
+3 -> 100301 (10); 4 -> no rule; 5 -> 100302 (12); 6 -> no rule (the shadow-group line of the
+same change, so one change gives one alert); 7 -> 100303 (12, under 2961); 8 -> no rule
+(ordinary group); 9 -> 100303 (12, under 2960).
+
+accounts-logtest.expected.txt: the expected filtered wazuh-logtest output. Lines 1-8 as recorded
+on 2026-12-10 00:11 UTC (rules sha256 166e72b8...3f484a); line 9 added with the 100303 fix.
+Re-test on the manager (from msamman's home, both files copied there):
+  sudo /var/ossec/bin/wazuh-logtest < accounts-logtest.txt 2>&1 \
+    | grep -E 'full event|[[:space:]]id: |[[:space:]]level: |description' \
+    | diff -w - accounts-logtest.expected.txt && echo PASS

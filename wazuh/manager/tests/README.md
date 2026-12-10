@@ -45,3 +45,38 @@ sudo grep -a custom-iris /var/ossec/logs/integrations.log | tail -1
 ```
 
 Expected in IRIS: a new alert with severity High, IOC 192.168.56.40 (`ip-dst`, TLP:AMBER) and asset aegis-victim. It needs 192.168.56.40 on the MISP list and IRIS running.
+
+# Tests for the account and persistence rules (100300–100313)
+
+| File | What it is |
+|---|---|
+| `accounts-logtest.txt` | 9 lines from `useradd`, `userdel`, `usermod` and `gpasswd`. Lines 1, 3 and 9 are **real** (aegis-victim: the Aegis setup on 2026-11-17, its cleanup on 2026-12-09, the live test on 2026-12-10); the others are synthetic, in the formats those tools write on Ubuntu 24.04 |
+| `accounts-logtest.expected.txt` | The expected filtered `wazuh-logtest` output. Lines 1–8 as recorded on 2026-12-10 00:11 UTC; line 9 written **before** the 100303 fix was installed, then matched by it |
+| `accounts-logtest.README.txt` | Short notes and the same command |
+
+The file-integrity rules (100310–100313) can't be tested this way, since their events come from the agent's monitoring; they are tested live with [`test-persistence-detections.sh`](../../../lab-vms/aegis-victim/test-persistence-detections.sh) on aegis-victim, then a search of the alert archive for `mst-test`.
+
+## Running the test
+
+```bash
+sudo /var/ossec/bin/wazuh-logtest < accounts-logtest.txt 2>&1 \
+  | grep -E 'full event|[[:space:]]id: |[[:space:]]level: |description' \
+  | diff -w - accounts-logtest.expected.txt && echo PASS
+```
+
+## Expected results
+
+| # | Line | Rule | Level |
+|---|---|---|---|
+| 1 | `useradd`, UID 1002 | 100300 | 10 |
+| 2 | `useradd`, UID 111 (system account) | 5902 only | 8 |
+| 3 | `userdel … delete user` | 100301 | 10 |
+| 4 | `userdel … removed group` | none | – |
+| 5 | `usermod … add 'mst-test' to group 'sudo'` | 100302 | 12 |
+| 6 | the shadow-group line of the same change | none (one change, one alert) | – |
+| 7 | `gpasswd … to group sudo` (synthetic) | 100303, under 2961 | 12 |
+| 8 | `usermod … to group 'users'` (ordinary group) | none | – |
+| 9 | `gpasswd … to group lxd` (real) | 100303, under 2960 | 12 |
+
+Line 9 exists because the first version of 100303 (a child of 2961 only) passed lines 1–8 but missed the real `lxd` change in the live test.
+

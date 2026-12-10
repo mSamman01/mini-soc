@@ -1,0 +1,9 @@
+Nov 17 17:48:27 aegis-victim useradd[5723]: new user: name=svc_backup, UID=1002, GID=1002, home=/home/svc_backup, shell=/bin/bash, from=/dev/pts/1
+Dec  8 14:50:00 soc-tools useradd[1234]: new user: name=velociraptor, UID=111, GID=111, home=/opt/velociraptor, shell=/usr/sbin/nologin, from=none
+2026-12-09T15:19:05.081205+00:00 aegis-victim userdel[2636]: delete user 'svc_backup'
+2026-12-09T15:19:05.090000+00:00 aegis-victim userdel[2636]: removed group 'svc_backup' owned by 'svc_backup'
+2026-12-10T00:00:01.000000+00:00 aegis-victim usermod[3001]: add 'mst-test' to group 'sudo'
+2026-12-10T00:00:01.100000+00:00 aegis-victim usermod[3001]: add 'mst-test' to shadow group 'sudo'
+2026-12-10T00:00:02.000000+00:00 aegis-victim gpasswd[3002]: user mst-test added by root to group sudo
+2026-12-10T00:00:03.000000+00:00 aegis-victim usermod[3003]: add 'mst-test' to group 'users'
+2026-12-10T00:21:45.354937+00:00 aegis-victim gpasswd[3691]: user mst-test added by root to group lxd

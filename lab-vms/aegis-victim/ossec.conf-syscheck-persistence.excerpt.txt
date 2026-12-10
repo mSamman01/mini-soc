@@ -1,0 +1,16 @@
+<ossec_config>
+  <syscheck>
+    <!-- Mini SOC, milestone 7 step 0 (2026-12-10): watch persistence locations in real time.
+         The manager's rules 100310-100313 (minisoc_persistence_rules.xml) raise changes here to
+         level 10-12, so they reach DFIR-IRIS. The default scheduled scan still covers the rest of /etc.
+         report_changes keeps a copy of each watched file, so an alert shows what changed. -->
+    <directories realtime="yes" report_changes="yes">/etc/sudoers.d</directories>
+    <directories realtime="yes" report_changes="yes">/etc/sudoers</directories>
+    <directories realtime="yes" report_changes="yes">/etc/crontab</directories>
+    <directories realtime="yes" report_changes="yes">/etc/cron.d</directories>
+    <directories realtime="yes" report_changes="yes">/var/spool/cron/crontabs</directories>
+    <directories realtime="yes">/etc/systemd/system</directories>
+    <directories realtime="yes" report_changes="yes" restrict="authorized_keys$|authorized_keys2$">/root/.ssh</directories>
+    <directories realtime="yes" report_changes="yes" restrict="authorized_keys$|authorized_keys2$" recursion_level="2">/home</directories>
+  </syscheck>
+</ossec_config>
