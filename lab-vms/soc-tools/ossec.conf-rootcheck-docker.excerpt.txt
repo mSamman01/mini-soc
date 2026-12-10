@@ -1,0 +1,15 @@
+<ossec_config>
+  <rootcheck>
+    <!-- Mini SOC, milestone 7 scenario 1 (2026-12-10): don't walk Docker's container root filesystems.
+         Shuffle starts and removes short-lived app containers while rootcheck runs (it scans at every
+         agent start, so at every boot of soc-tools). A container removed in the middle of the scan still
+         shows its files in the directory listing, but they can no longer be opened, and rootcheck reports
+         each one as "Hidden from stats, but showing up on readdir. Possible kernel level rootkit"
+         (rule 521, level 11). On 2026-12-10 that gave 336 false alerts from two containers, all sent to
+         IRIS and Shuffle.
+         Trade-off: the hidden-file check no longer looks inside running containers' root filesystems
+         (image layers plus a throwaway writable layer, rebuilt at every container start). The host's own
+         directories and the hidden-process, hidden-port and interface checks are unchanged. -->
+    <ignore type="sregex">^/var/lib/docker/rootfs/</ignore>
+  </rootcheck>
+</ossec_config>

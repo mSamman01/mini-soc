@@ -18,7 +18,7 @@ sudo systemctl mask --now virtualbox-guest-utils
 sudo systemctl enable --now systemd-timesyncd
 ```
 
-- The first sync comes about 2 minutes after boot. Before an attack, `timedatectl` must show `System clock synchronized: yes`.
+- The first sync comes 2 to 4½ minutes after boot (4 min 20 s on 2026-12-10, with the clock 2.5 s off before it). Before an attack, `timedatectl` must show `System clock synchronized: yes`; the scenario scripts refuse to run until it does.
 - Trade-off: no VirtualBox shared folders or guest properties on Kali.
 - Undo: `sudo systemctl unmask virtualbox-guest-utils && sudo systemctl start virtualbox-guest-utils`.
 - **Use the snapshot `lab-ready-2026-11-28`.** The older `lab-ready-2026-11-23` predates the NTP fixes.
