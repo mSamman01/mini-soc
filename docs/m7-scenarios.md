@@ -1,8 +1,8 @@
 # Milestone 7: End-to-end scenarios
 
-_Status: in progress. Step 0 (detection gaps) done on 2026-12-10, 00:00–00:44 UTC; scenario 1 done on 2026-12-10, 14:04–15:52 UTC; scenario 2 done on 2026-12-10, 21:24–22:50 UTC (2026-12-11 Riyadh). Every step is an entry in [status.md](status.md) (7.0–7.16) and every lab change a row in [changelog.md](changelog.md)._
+_Status: in progress. Step 0 (detection gaps) done on 2026-12-10, 00:00–00:44 UTC; scenario 1 done on 2026-12-10, 14:04–15:52 UTC; scenario 2 done on 2026-12-10, 21:24–22:50 UTC (2026-12-11 Riyadh); scenario 3 (with the planned scenario 4 merged into it) done on 2026-12-11, 13:53–15:22 UTC. Every step is an entry in [status.md](status.md) (7.0–7.29) and every lab change a row in [changelog.md](changelog.md)._
 
-**Goal:** five attack scenarios, each taken through the whole pipeline (detect → enrich → case → investigate → respond → close), each with a playbook and measured times.
+**Goal:** five attack scenarios (four since scenario 4 was merged into scenario 3 on 2026-12-11; the project goal allows 4–5), each taken through the whole pipeline (detect → enrich → case → investigate → respond → close), each with a playbook and measured times.
 
 **How each scenario runs (RAM):** the laptop can't run all five VMs at once, so every scenario has two phases. Phase 1, attack and detection, live: Wazuh-SOC, aegis-victim and Kali, with soc-tools off; time-to-detect is measured here. Phase 2, Kali off and soc-tools on: `minisoc-replay.py` sends the stored alerts to IRIS and Shuffle, then enrichment, the approved response, the Velociraptor investigation and closure. The gap between the phases is reported separately.
 
@@ -11,9 +11,9 @@ _Status: in progress. Step 0 (detection gaps) done on 2026-12-10, 00:00–00:44 
 | 0 | Close the detection gaps found in milestone 6 | **Done** (below) |
 | 1 | SSH brute force from Kali | **Done** 2026-12-10 ([below](#scenario-1-ssh-brute-force-from-kali)) |
 | 2 | Port scan and service discovery | **Done** 2026-12-10 ([below](#scenario-2-port-scan-and-service-discovery-from-kali)) |
-| 3 | EICAR test file downloaded on aegis-victim | Next |
-| 4 | Connection to a lab IP that MISP lists as malicious | |
-| 5 | Persistence on aegis-victim (cron job) | |
+| 3 | EICAR test file downloaded on aegis-victim from a MISP-listed host | **Done** 2026-12-11 ([below](#scenario-3-eicar-test-file-downloaded-from-a-misp-listed-host)) |
+| 4 | Connection to a lab IP that MISP lists as malicious | **Merged into 3** (the download comes from MISP-listed Kali) |
+| 5 | Persistence on aegis-victim (cron job) | Next |
 
 ## Step 0: closing the detection gaps
 
@@ -224,6 +224,10 @@ Only the inbound side is lowered: a lab host that opens a connection **to** a MI
 
 ![IRIS case #4: the closing note](screenshots/m7-2-7-iris-case4-closing-note.png)
 
+![Discord: the scan's signatures, the approval request and the response (times in Riyadh, UTC+3)](screenshots/m7-2-8-discord-scan-approval-response.png)
+
+![Discord: the scan summary 100207 arriving later and the second block offer](screenshots/m7-2-9-discord-scan-second-offer.png)
+
 ### Metrics
 
 | Metric | Value |
@@ -248,3 +252,96 @@ Only the inbound side is lowered: a lab host that opens a connection **to** a MI
 Shuffle's session-end routine: 0 waiting and 0 executing runs; **18 of 69 run records held the responder password** (the 17 runs that offered nothing and the run answered with Stop; the approved run was clean, as finding 12 predicts) and were deleted; indices merged; all six secrets found in **0 places**; Shuffle stopped. Shutdown 22:49 UTC with snapshots `m7-s2-done-2026-12-10` on aegis-victim, soc-tools and Wazuh-SOC (rules changed). Hands-on time: about 1 h 26 min, with no storm this time.
 
 Scenario 2 touches the security operations and incident response material in CompTIA CySA+ CS0-004: reconnaissance indicators, correlation rules and alert tuning against alert fatigue, validating detections before deploying them, threat-intel matching, approval-gated containment and its verification, attack-surface validation from the endpoint, and case documentation.
+
+## Scenario 3: EICAR test file downloaded from a MISP-listed host
+
+**Run:** 2026-12-11 (UTC), preparation and phase 1 13:53–14:28, phase 2 14:28–15:22. **Case:** IRIS #5, closed about 15:11 UTC as *True positive without impact*. **Playbook:** [malicious-file-download.md](../playbooks/malicious-file-download.md). **Attack files:** [scenarios/3-eicar-download](../scenarios/3-eicar-download/README.md).
+
+**Decisions (the user's, before the run, all three recommended options):**
+
+1. **Kali serves the file, and scenario 4 is merged into this one.** Kali is MISP test indicator event 438, so the download is also "a connection to a known-bad host", which is what scenario 4 was meant to show. One run covers both; milestone 7 now has four scenarios, about 1.5–2 h shorter.
+2. **The host side catches the file with real-time file monitoring only** (no Suricata file hashing).
+3. **Response: Velociraptor collects the file into the case as evidence, then it is deleted by hand**, on top of the usual approved block of the source.
+
+**The attack:** Kali serves only `eicar.com` (the EICAR anti-virus test file, 68 bytes, harmless by design) on 192.168.56.40:8080; on the victim, `labadmin` downloads it with `curl` into `~/Downloads`. Neither script contains the EICAR string: it is built from base64 on Kali, so Windows Defender on the laptop never touches the repository. Both scripts have hostname, clock, NAT and ARP guards.
+
+### Before the attack: a tripwire for downloaded files
+
+Wazuh has no antivirus, and its file rules for a new or changed file (554, level 5; 550, level 7) stay below the level-10 scope of IRIS and Shuffle. Two changes:
+
+| Part | Where | Details |
+|---|---|---|
+| Rule 100400 | Wazuh-SOC | [minisoc_download_rules.xml](../wazuh/manager/rules/minisoc_download_rules.xml): a new or changed file under `/home/<user>/Downloads/` → level 10, T1105 (Ingress Tool Transfer). 550 is included because a download can show first as an empty file, then as a change |
+| Real-time monitoring of `~/Downloads` | aegis-victim's agent | [ossec.conf excerpt](../lab-vms/aegis-victim/ossec.conf-syscheck-downloads.excerpt.txt): `realtime`, all three hashes, no `report_changes` (Wazuh would otherwise keep its own copy of every downloaded file) |
+
+Before the restart, the three older test sets (milestone 2 MISP, step 0 accounts, scenario 2 scan) still passed. Rule 100400 can't be fed to `wazuh-logtest` (file events come from the agent), so it was tested live: **a harmless file in `~/Downloads` raised 100400 at level 10 in 12 ms**, with the same SHA-256 the victim printed. That also settled an open question: the persistence block already watches `/home` for `authorized_keys` files only, and the more specific Downloads entry wins.
+
+**What the network sensor could see:** seven rules in the victim's ET Open set mention EICAR. Two are enabled (*ET EXPLOIT Possible Symantec Malicious MIME Doc Name Overflow (EICAR)*, sid 2022932/2022933), but they need a MIME part with a 78-character `name=` before the EICAR text; four are disabled; one needs a Kaspersky `X-Powered-By` header. So no signature was expected to name the file, and none did.
+
+### Detection (phase 1, soc-tools off)
+
+| Time (UTC) | After the start | Event | Rule (level) |
+|---|---|---|---|
+| 14:25:27.037 | 0 | `curl` starts on the victim | |
+| 14:25:27.081 | +44 ms | Suricata: `http` record and `ET HUNTING curl User-Agent to Dotted Quad` | |
+| **14:25:27.108** | **+71 ms** | **Wazuh: new file `eicar.com` in Downloads, 68 bytes, MD5/SHA-1/SHA-256 recorded** | **100400 (10)** |
+| 14:25:30.646 | +3.6 s | MISP IOC + the curl signature | 100202 (12) |
+| 14:25:30.648 | +3.6 s | `http` to a MISP-listed destination | 100201 (10) |
+| 14:25:30.651 | +3.6 s | `fileinfo` record for `/eicar.com` | 100203 (5) |
+| 14:26:50 | +1 min 23 s | Flow summary of the HTTP connection | 100204 (5) |
+| 14:30:46 | +5 min 19 s | The download script's own guard ping: its ICMP flow to the MISP-listed IP, written when the flow timed out | 100201 (10) |
+
+**6 alerts, 4 at level 10 or more.** The host side was faster than the network side: real-time file monitoring reported the file 24 ms after `curl` finished, while Suricata's records took 3.6 s to reach Wazuh (the agent reads `eve.json` in batches). The victim's sensor wrote exactly one `alert`, `http`, `fileinfo` and `flow` record for the download.
+
+![Wazuh: the six alerts of the download, from the file event to the late ping flow](screenshots/m7-3-1-wazuh-eicar-alerts.png)
+
+### Response, investigation and closure (phase 2, Kali off, soc-tools on)
+
+- **Replay:** soc-tools booted at about 14:37; Shuffle started at 14:38:27 and its backend answered after 64 s. `minisoc-replay.py` for 14:25–14:40 (which leaves out the 14:17 test file): **4 in scope, 4 of 4 sent**. IRIS alerts #439–#442.
+- **Enrichment, the project's first real hash lookup:** IRIS alert #439 (100400) at 14:41:18; Shuffle's comment at 14:41:38: *Assessment: HIGH*, **VirusTotal: 65/73 engines malicious, label `virus.eicar/test`, 68 bytes**. A file event became a known-bad file in 20 s.
+- **Containment of a destination:** for an outgoing connection, the workflow skips the victim's own (allowlisted) address and offers the other side. **Continue at 14:43:33** (note: the file, the hash, MISP event 438, 600 s); `PUT /active-response` by `shuffle-responder`, `firewall-drop` added the DROP rules the same second, rule 651 at 14:43:35. The guard ping's late flow fell into the next 10-minute slice and produced a **second offer**, answered **Stop** at 14:44. **The block lifted after 601 s** (14:53:34): scenario 2's 134 s delay did not repeat.
+- **Investigation (Velociraptor),** following [investigate-endpoint-velociraptor.md](../playbooks/investigate-endpoint-velociraptor.md):
+  1. *Did it run, and is anything still talking to .40?* `Linux.Sys.Pslist` + `Linux.Network.NetstatEnriched` (`F.DCE0U1LMR0DSK`, 14:56:06): no process with `Downloads`, `eicar` or .40 in its path or command line; 7 sockets, all expected (SSH and DNS listening, the analyst's SSH session from .1, the Wazuh agent, the Velociraptor client), none with .40.
+  2. *Is the file what the hash says?* `Linux.Search.FileFinder` with upload (`F.DCE11BOOMA8F6`, 15:03:11): `/home/labadmin/Downloads/eicar.com`, 68 bytes, modified 14:25:27.080, **the same MD5, SHA-1 and SHA-256 Wazuh recorded at download time**, 68 of 68 bytes uploaded. The sample stays on the Velociraptor server; it was never copied to the laptop.
+- **Removal:** a guarded one-liner on the victim checked the SHA-256 against the collected copy, then deleted the file (15:05:22); Wazuh recorded it as 553 `deleted` within the same second. The SIEM now holds the file's whole life: 100400 at 14:25:27, 553 at 15:05:22.
+- **Case #5:** #439 merged into a new case, #440–#442 into it; IOCs 192.168.56.40 (`ip-dst`, TLP:AMBER) and the SHA-256 (TLP:CLEAR) added by hand; the file registered as evidence; closing note (question, answer, timeline, evidence, remediation, findings, verdict); asset *not compromised*; classification *Malicious-Code: Virus*; severity Medium; **closed about 15:11 UTC as *True positive without impact***.
+
+![IRIS: Shuffle's verdict on the file alert, VirusTotal 65/73](screenshots/m7-3-2-iris-eicar-alert-virustotal.png)
+
+![Discord: the enrichment, both block offers and the response](screenshots/m7-3-7-discord-eicar-enrichment-approval-response.png)
+
+![Velociraptor: the file collected with its hashes](screenshots/m7-3-3-velociraptor-filefinder-eicar.png)
+
+![Velociraptor: nothing ran from Downloads, no socket to .40](screenshots/m7-3-6-velociraptor-volatile-check.png)
+
+![IRIS case #5: the collected file registered as evidence](screenshots/m7-3-4-iris-case5-evidence.png)
+
+![IRIS case #5, closed](screenshots/m7-3-5-iris-case5-closed.png)
+
+### Metrics
+
+| Metric | Value |
+|---|---|
+| Time to detect, host (100400) | 71 ms |
+| Time to detect, network (100202/100201 in Wazuh) | 3.6 s (Suricata 44 ms) |
+| Phase gap (attack to replay) | about 16 min (lab RAM constraint) |
+| Hash verdict (IRIS alert to Shuffle's comment) | 20 s |
+| Time to respond (first replayed alert to approved block) | 2 min 15 s |
+| Block duration | 601 s (600 s configured) |
+| Time to close (first IRIS alert 14:41 to case closed about 15:11) | about 30 min, about 10 of them lost to the FileFinder trap below |
+| Alerts → level 10+ → approvals → cases | 6 → 4 → 1 (plus 1 declined duplicate) → 1 |
+
+### Other findings
+
+- **Two "empty" results that were not evidence.** FileFinder returned no rows twice: its `LocalFilesystemOnly` default skips the victim's LVM root (device-mapper, major 252). This trap was already found in milestone 6 and written into the playbook; it came back because the scenario step was written without reading that playbook. Then the volatile-state query ran in the notebook of the FileFinder-only collection, where Velociraptor printed `source: Not found` above two empty tables. Both were caught before anything relied on them, and the closing note's claim was checked in the right collection. Backlog: a custom FileFinder with `LocalFilesystemOnly` off by default.
+- **The network side names the source, not the file.** No ET Open rule matches a plain EICAR download; the MISP match and the `curl` signature say where it came from, the hash says what it is.
+- **Late flow records again** opened a second block offer, this time from the guard's own ping. The de-duplication fix stays open.
+- **Merging alerts into an existing IRIS case imports no IOCs:** .40 had to be added by hand.
+- **The Velociraptor client is busy while connected,** as in scenario 2: 10 s of CPU in its first 6 min 54 s (server off), 28 min 18 s after 67 min 40 s, most of it after soc-tools came up at about 14:37 (about two thirds of a CPU).
+- **Kali's display time zone is UTC−5,** not UTC as the plan says (its web server logged 09:25 for 14:25 UTC). The clock itself is right, and the scripts print UTC.
+
+### Session end
+
+Shuffle's session-end routine: 0 waiting and 0 executing runs; **3 of 55 run records held the responder password** (the file alert's run and the 14:25 `http` alert's run, which offered nothing, and the run answered with Stop; the approved run was clean) and were deleted; indices merged; all six secrets found nowhere; Shuffle stopped. The hunt output and the victim's Suricata extract went to `_incoming/` (not in the repository). Shutdown 15:21–15:22 UTC with snapshots `m7-s3-done-2026-12-11` on aegis-victim, soc-tools and Wazuh-SOC. Hands-on time: about 1 h 30 min.
+
+Scenario 3 touches the security operations and incident response material in CompTIA CySA+ CS0-004: file-based and network-based indicators, file integrity monitoring as an endpoint control, threat-intelligence and hash-reputation enrichment, validating a detection with a benign sample, approval-gated containment, evidence acquisition with hashing and chain of custody, eradication with verification, and case documentation.

@@ -1,0 +1,11 @@
+<ossec_config>
+  <syscheck>
+    <!-- Mini SOC, milestone 7 scenario 3 (2026-12-11): watch labadmin's Downloads folder in real time.
+         The manager's rule 100400 (minisoc_download_rules.xml) raises a new or changed file here to
+         level 10, so its hashes reach Shuffle (VirusTotal, MISP) and DFIR-IRIS.
+         The persistence block also watches /home (authorized_keys only, two levels deep); this entry is
+         more specific, and a test with a harmless file checks that it applies to this folder.
+         No report_changes: Wazuh would keep its own copy of every downloaded file. -->
+    <directories realtime="yes" check_all="yes">/home/labadmin/Downloads</directories>
+  </syscheck>
+</ossec_config>

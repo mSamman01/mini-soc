@@ -1,0 +1,22 @@
+<!-- Mini SOC: files arriving in a user's Downloads folder (milestone 7 scenario 3, 2026-12-11).
+     Rules 100400-100409.
+     Wazuh has no antivirus. A downloaded file is caught by real-time file integrity monitoring
+     of the Downloads folder on the agent (lab-vms/aegis-victim/ossec.conf-syscheck-downloads.excerpt.txt).
+     The default rules 554 (file added, level 5) and 550 (file changed, level 7) stay below the
+     level-10 scope of the IRIS and Shuffle integrations, so this rule raises them: the file's
+     SHA-256 then reaches Shuffle, which looks it up on VirusTotal and MISP, and the alert reaches IRIS.
+     550 is included because a download can be seen first as an empty new file (554) and then as a
+     change (550) once its content is written; the enrichment skips the hashes of an empty file. -->
+
+<group name="minisoc,download,syscheck,">
+
+  <rule id="100400" level="10">
+    <if_sid>550,554</if_sid>
+    <field name="file" type="pcre2">^/home/[^/]+/Downloads/</field>
+    <description>Mini SOC: new or changed file in a Downloads folder ($(file))</description>
+    <mitre>
+      <id>T1105</id>
+    </mitre>
+  </rule>
+
+</group>
