@@ -1,5 +1,7 @@
 # MISP on soc-tools
 
+**What it is:** [MISP](https://www.misp-project.org) (originally the *Malware Information Sharing Platform*) is an open-source threat-intelligence platform. It stores indicators of compromise (IPs, domains, file hashes) grouped in events, imports free OSINT feeds, and shares them with other tools through its API. **In this lab:** it holds the OSINT feeds and the lab's test indicator (Kali's address, event 438); a daily job on Wazuh-SOC exports its IP indicators to a Wazuh list, and Shuffle looks indicators up in it during enrichment.
+
 | | |
 |---|---|
 | Version | **MISP 2.5.52**, pinned, via the official [misp-docker](https://github.com/MISP/misp-docker) at commit `88e90bf` (image versions in [versions.txt](versions.txt)) |

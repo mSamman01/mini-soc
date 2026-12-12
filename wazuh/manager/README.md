@@ -1,5 +1,7 @@
 # Wazuh manager (Wazuh-SOC, 192.168.56.105)
 
+**What it is:** [Wazuh](https://wazuh.com) is an open-source security platform that works as a SIEM (security information and event management) and XDR. Agents on the endpoints send logs and system events to the **manager**, which decodes them and matches them against rules; the **indexer** (based on OpenSearch) stores the alerts, and the **dashboard** searches and charts them. *Active response* lets the manager run a script on an agent, such as a firewall block. **In this lab:** the SIEM at the centre. It collects the logs of the victim (agent 002), the tools VM (003) and the laptop (001), runs the stock rules and the lab's own, sends every alert of level 10 or more to DFIR-IRIS and Shuffle, and carries out the block the analyst approves.
+
 Wazuh 4.14.10 all-in-one (indexer, manager, dashboard), hostname `wazuh-manager`. The Wazuh packages are held with `apt-mark hold`; the upgrade routine is in [docs/status.md](../../docs/status.md).
 
 ## Files here

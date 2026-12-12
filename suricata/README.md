@@ -1,5 +1,7 @@
 # Suricata on aegis-victim
 
+**What it is:** [Suricata](https://suricata.io) is an open-source network intrusion detection system (IDS) from the OISF. It inspects network traffic against signature rules and writes alerts and protocol records (flows, HTTP, DNS, TLS, files) as JSON lines in `eve.json`. **In this lab:** it watches the victim's host-only interface; the victim's Wazuh agent ships `eve.json` to Wazuh, where the lab's rules also match its records against MISP's indicators.
+
 - **Version:** 8.0.8, from the official OISF PPA (`ppa:oisf/suricata-stable`). Suricata 7 is end of life, and 8.0.8 fixes several CVEs.
 - **Runs as:** the `suricata` user (the service drops root after starting), in af-packet capture mode on `enp0s8`, the host-only interface.
 - **Rules:** Emerging Threats Open, through `suricata-update`. On 2026-11-23: 69,570 rules in total, 53,593 enabled.

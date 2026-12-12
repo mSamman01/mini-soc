@@ -1,5 +1,7 @@
 # Velociraptor on soc-tools
 
+**What it is:** [Velociraptor](https://docs.velociraptor.app) is an open-source endpoint visibility and digital-forensics (DFIR) tool. The server sends queries written in VQL (the Velociraptor Query Language), packaged as *artifacts*, to clients on the endpoints; the clients collect processes, network connections, logs and files and send them back as evidence, and notebooks analyse the results. **In this lab:** the server runs on soc-tools and a client on the victim; the analyst collects each case's evidence from here.
+
 | | |
 |---|---|
 | Version | **Velociraptor 0.77.4** (GitHub release of 2026-11-23, commit `f48c1eb21`, build time 2026-11-23T00:40:03Z, go1.27.2). It fixes the advisories published on 2026-11-27 (CVE-2026-132797, -130319, -129973, -129966, -129965, -129964, -123449), which affect every version before 0.77.4 |

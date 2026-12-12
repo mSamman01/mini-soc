@@ -1,5 +1,7 @@
 # DFIR-IRIS on soc-tools
 
+**What it is:** [DFIR-IRIS](https://dfir-iris.org) is an open-source collaborative incident-response platform. Incoming alerts are triaged and merged into cases; each case holds its indicators (IOCs), assets, evidence, notes, tasks and timeline until it is closed with a resolution. **In this lab:** the case-management system. A Wazuh integration script turns every alert of level 10 or more into an IRIS alert, Shuffle comments its enrichment verdict on it, and the analyst works the case here and closes it with an outcome.
+
 | | |
 |---|---|
 | Version | **DFIR-IRIS v2.4.29**, the official [iris-web](https://github.com/dfir-iris/iris-web) at tag `v2.4.29` (commit `340ce040`). Images and digests in [versions.txt](versions.txt) |

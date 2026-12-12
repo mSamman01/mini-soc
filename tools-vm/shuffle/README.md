@@ -1,5 +1,7 @@
 # Shuffle on soc-tools
 
+**What it is:** [Shuffle](https://shuffler.io) is an open-source SOAR platform (security orchestration, automation and response). Workflows built in a visual editor connect tools through *apps*, each wrapping an API; they start on triggers such as a webhook and can pause for a person's decision (*User Input*). **In this lab:** the workflow `minisoc-enrich` receives each Wazuh alert of level 10 or more, looks up its IPs, hashes and domains in MISP, VirusTotal and AbuseIPDB, comments its verdict on the IRIS alert, notifies Discord and, only after the analyst approves, asks Wazuh to block the attacker. The lab's own apps (Enrich Lab, IRIS Lab, Discord Lab, Wazuh Lab, and an AbuseIPDB app definition) are in [`apps/`](apps).
+
 | | |
 |---|---|
 | Version | **Shuffle v2.3.0**, the official [Shuffle](https://github.com/Shuffle/Shuffle) repo at tag `v2.3.0` (commit `473cc335`). Images and digests in [versions.txt](versions.txt) |

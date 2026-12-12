@@ -1,5 +1,7 @@
 # Kali (attacker VM)
 
+**What it is:** [Kali Linux](https://www.kali.org) is a Linux distribution for penetration testing that ships with attack tools. The ones used here: [Nmap](https://nmap.org), a network scanner that finds hosts, open ports, the services behind them and the operating system (scenario 2), and [Hydra](https://github.com/vanhauser-thc/thc-hydra), a password-guessing tool for login services such as SSH (scenarios 1 and 5); `curl` and Python's built-in web server served the EICAR test file and received the beacon. **In this lab:** the attacker VM. It only ever targets aegis-victim, and the scenario scripts check the target before they run.
+
 | Setting | Value |
 |---|---|
 | Host-only IP | 192.168.56.40 (fixed, NetworkManager connection "Wired connection 2" on eth1) |

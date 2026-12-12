@@ -1,0 +1,5 @@
+# Reviewed false positives for gitleaks (https://github.com/gitleaks/gitleaks).
+# WAZUH_API_PIN in the Wazuh Lab app is the SHA-256 fingerprint of the Wazuh API's TLS certificate:
+# every client that connects is shown it, so it is a pin, not a secret (reviewed 2026-12-12).
+f10aeb46d46f5e3c7d050f6302637fc9935477b7:tools-vm/shuffle/apps/wazuh-lab/1.0.0/src/app.py:generic-api-key:39
+tools-vm/shuffle/apps/wazuh-lab/1.0.0/src/app.py:generic-api-key:39
