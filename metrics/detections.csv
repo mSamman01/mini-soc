@@ -1,0 +1,12 @@
+scenario,stage,rule,level,source,event_utc,alert_utc,delay_s,measured_from
+1,first alert (network),100202,12,Suricata + MISP,2026-12-10T14:16:59.404Z,2026-12-10T14:17:01Z,1.6,attack start (alert time to the second)
+1,brute force (host),5763,10,auth.log,2026-12-10T14:16:59.404Z,2026-12-10T14:17:05Z,5.6,attack start (alert time to the second)
+2,first alert (network),100202,12,Suricata + MISP,2026-12-10T21:57:03.577Z,2026-12-10T21:57:04Z,0.4,attack start (alert time to the second)
+2,scan recognised,100207,12,Suricata flows (correlation),2026-12-10T21:57:03.577Z,2026-12-10T22:00:17Z,193.4,attack start (bound by Suricata's flow timeout)
+3,file in Downloads (host),100400,10,file integrity monitoring,2026-12-11T14:25:27.037Z,2026-12-11T14:25:27.108Z,0.071,download start
+3,download from a known-bad host (network),100202,12,Suricata + MISP,2026-12-11T14:25:27.037Z,2026-12-11T14:25:30.646Z,3.609,download start
+5,first alert (network),100200,10,Suricata + MISP,2026-12-11T23:46:50.691Z,2026-12-11T23:46:53.105Z,2.414,attack start (Kali's clock)
+5,brute force (host),5763,10,auth.log,2026-12-11T23:46:58.072Z,2026-12-11T23:46:58.790Z,0.718,the 8th failed password (log line)
+5,successful login (host),40112,12,auth.log,2026-12-11T23:47:12.561Z,2026-12-11T23:47:12.802Z,0.241,Accepted password (log line)
+5,persistence (host),100312,10,file integrity monitoring,2026-12-11T23:47:13.058Z,2026-12-11T23:47:13.105Z,0.047,crontab REPLACE (log line)
+5,C2 beacon (network),100202,12,Suricata + MISP,2026-12-11T23:48:01.807Z,2026-12-11T23:48:02.830Z,1.023,Suricata record of the beacon
