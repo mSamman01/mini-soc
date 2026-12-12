@@ -1,0 +1,11 @@
+2026-12-11T16:10:01.000000+00:00 aegis-victim sshd[5001]: Failed password for deploy from 192.168.56.40 port 52001 ssh2
+2026-12-11T16:10:02.000000+00:00 aegis-victim sshd[5002]: Failed password for deploy from 192.168.56.40 port 52002 ssh2
+2026-12-11T16:10:03.000000+00:00 aegis-victim sshd[5003]: Failed password for deploy from 192.168.56.40 port 52003 ssh2
+2026-12-11T16:10:04.000000+00:00 aegis-victim sshd[5004]: Failed password for deploy from 192.168.56.40 port 52004 ssh2
+2026-12-11T16:10:05.000000+00:00 aegis-victim sshd[5005]: Failed password for deploy from 192.168.56.40 port 52005 ssh2
+2026-12-11T16:10:06.000000+00:00 aegis-victim sshd[5006]: Failed password for deploy from 192.168.56.40 port 52006 ssh2
+2026-12-11T16:10:07.000000+00:00 aegis-victim sshd[5007]: Failed password for deploy from 192.168.56.40 port 52007 ssh2
+2026-12-11T16:10:08.000000+00:00 aegis-victim sshd[5008]: Failed password for deploy from 192.168.56.40 port 52008 ssh2
+2026-12-11T16:10:09.000000+00:00 aegis-victim sshd[5009]: Failed password for deploy from 192.168.56.40 port 52009 ssh2
+2026-12-11T16:10:10.000000+00:00 aegis-victim sshd[5010]: Failed password for deploy from 192.168.56.40 port 52010 ssh2
+2026-12-11T16:10:20.000000+00:00 aegis-victim sshd[5020]: Accepted password for deploy from 192.168.56.40 port 52020 ssh2

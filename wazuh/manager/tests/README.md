@@ -113,3 +113,36 @@ It needs 192.168.56.40 on the MISP list. `wazuh-logtest` keeps the history of it
 | 26–30 | probe flows 21–25 | 100206 | 5 (100207 stays quiet for 600 s) |
 
 The milestone 2 set (`misp-logtest-5f.jsonl`) and the account set (`accounts-logtest.txt`) still pass with the new rules (`PASS-5f`, `PASS-accounts`, 2026-12-10 21:39 UTC).
+
+# Tests for the successful-login rule (100209)
+
+| File | What it is |
+|---|---|
+| `access-logtest.txt` | 3 sshd lines. Line 1 is **real** (aegis-victim, 2026-11-17: `Accepted password for svc_backup from 192.168.56.1`); lines 2 and 3 are synthetic, in the same format: a password login and a key login for `deploy` from 192.168.56.40 |
+| `access-logtest.expected.txt` | The expected filtered `wazuh-logtest` output, written **before** the rule was installed (2026-12-11), then matched: PASS |
+| `access-sequence-logtest.txt` | 10 synthetic `Failed password for deploy from 192.168.56.40` lines, then one `Accepted password` from the same address. Not a PASS/FAIL test: it shows which rule names a success that follows failures |
+
+## Running the tests
+
+```bash
+sudo /var/ossec/bin/wazuh-logtest < access-logtest.txt 2>&1 \
+  | grep -E "^\s+(id|level|description): '" \
+  | diff - access-logtest.expected.txt && echo PASS
+
+sudo /var/ossec/bin/wazuh-logtest < access-sequence-logtest.txt 2>&1 \
+  | grep -E "^\s+id: '" | uniq -c
+```
+
+Both need 192.168.56.40 on the MISP list.
+
+## Expected results
+
+| # | Line | Rule | Level |
+|---|---|---|---|
+| 1 | Password login from 192.168.56.1 (not on the MISP list) | 5715 only | 3 |
+| 2 | Password login from 192.168.56.40 | **100209** | 12 |
+| 3 | Key login from 192.168.56.40 | **100209** | 12 |
+
+**The sequence** (2026-12-11 23:36 UTC): 7 × 5760, **5763 on the 8th failure**, 2 × 5760, then **40112** "Multiple authentication failures followed by a success." (level 12) on the success. Wazuh tries a matched rule's children in load order, and the stock 40112 loads before the local 100209, so after recent failures 40112 names the success; 100209 covers a single correct login. The live run of scenario 5 behaved the same way.
+
+The milestone 2, step 0 and scenario 2 sets all passed with 100209 installed (`PASS-5f`, `PASS-accounts`, `PASS-scan`, 2026-12-11 23:36 UTC).

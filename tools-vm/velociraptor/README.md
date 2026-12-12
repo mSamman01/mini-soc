@@ -62,6 +62,10 @@ No config file is kept here: the server config holds the CA private key and the 
 11. **`Linux.Sys.Crontab` uploads the cron files by default** (15 files on the victim, all stock).
 12. **`Linux.Ssh.AuthorizedKeys` has no `User` column in 0.77.4** (the documentation lists one): selecting it gives "Symbol User not found". The owner is in `OSPath`.
 13. **Collections can wait minutes when the host is short of RAM.** Two collections stayed *Scheduled* for 5–6 minutes on 2026-12-09; the victim's console showed a kernel soft lockup (`CPU#0 stuck for 84s`, the idle task) with the laptop at 0.49 GB free. The client reconnected on its own and ran them.
+14. **A collection waited 14 min 45 s in *Scheduled*, then ran in 1 s** (2026-12-12, milestone 7 scenario 5, `F.DCE99PONK1VFA`). The client showed "38 seconds ago" (polling) instead of *Connected*; the collection started the second it showed *Connected* again. The victim's kernel had logged `soft lockup - CPU#1 stuck for 1110s` and `910s` with the client's threads (`velociraptor_cl`) current: the hypervisor wasn't running that virtual CPU (VirtualBox on Hyper-V). Not RAM this time (the laptop had 2.6 GB free). Read the console and the VM's `VBox.log` before suspecting Velociraptor.
+15. **`Linux.Sys.Crontab` misparses user crontabs.** It reads `/var/spool/cron/crontabs/<user>` as if it had a system crontab's user column, so for `* * * * * curl -s …` it shows *User* `curl` and the command without `curl`; the owner is the file's name. It also lists the file twice (its default globs `/var/spool/cron/**` and `/var/spool/cron/crontabs/**` overlap). The uploaded raw file is right.
+16. **`Linux.Syslog.SSHLogin` returned no rows on Ubuntu 24.04**, which writes RFC 3339 times in `auth.log` (`2026-12-11T23:47:12.561041+00:00 aegis-victim sshd[2324]: Accepted password …`); the artifact apparently expects the classic `Dec 11 23:47:12` prefix. Upload `auth.log` with FileFinder instead.
+17. **The client's CPU use:** 56 min 14 s of CPU in 1 h 26 min of the victim's uptime on 2026-12-11/12 (about 65 % of a core, soc-tools off for the first 17 minutes), consistent with scenarios 2 and 3.
 
 ## Notes for analysts
 

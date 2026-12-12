@@ -3,7 +3,8 @@
      published, IDS-flagged IP attributes, with MISP's warning lists applied.
      Levels (2026-11-28): 12 = MISP indicator + Suricata signature on the same event,
      10 = MISP indicator, 5 = a record that repeats one already alerted on (kept as context).
-     Added 2026-12-11 (milestone 7, scenario 2): 100206-100208 for scans from a MISP-listed IP. -->
+     Added 2026-12-11 (milestone 7, scenario 2): 100206-100208 for scans from a MISP-listed IP.
+     Added 2026-12-11 (milestone 7, scenario 5): 100209 for a successful SSH login from a MISP-listed IP. -->
 <group name="misp,threat_intel,">
 
   <rule id="100200" level="10">
@@ -85,6 +86,24 @@
     <if_sid>100202</if_sid>
     <field name="alert.signature">^SURICATA\s</field>
     <description>MISP IOC + Suricata protocol anomaly: $(alert.signature) ($(src_ip) to $(dest_ip))</description>
+  </rule>
+
+  <!-- A successful SSH login from a MISP-listed IP (milestone 7 scenario 5, 2026-12-11).
+       Wazuh's own rule 5715 ("sshd: authentication success") is level 3, below the IRIS scope, and the
+       network side (100200) only says "SSH traffic from a known-bad IP": it can't tell a failed guess
+       from a login that worked. A correct password or key from a MISP-listed address is the moment an
+       attempt becomes an intrusion, so it gets level 12.
+       After several failures from the same address, Wazuh's own 40112 ("Multiple authentication failures
+       followed by a success", level 12) is tried first and wins, because stock rules load before local
+       ones. This rule covers the quiet case: a stolen password or key used once, with no failures. -->
+  <rule id="100209" level="12">
+    <if_sid>5715</if_sid>
+    <list field="srcip" lookup="address_match_key">etc/lists/misp-ip</list>
+    <description>MISP IOC match: successful SSH login as $(dstuser) from known-bad IP $(srcip)</description>
+    <mitre>
+      <id>T1078</id>
+      <id>T1021.004</id>
+    </mitre>
   </rule>
 
 </group>
