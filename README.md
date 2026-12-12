@@ -4,7 +4,7 @@
 
 ![The SOC view dashboard in Wazuh: attacks on an ATT&CK timeline, every containment action, the incident metrics and where the alert volume comes from](docs/screenshots/m8-1-soc-view-dashboard.png)
 
-**Status:** milestones 0–8 are done; milestone 9 (publishing) is in progress. Current state: [docs/status.md](docs/status.md) · plan: [docs/00-plan.md](docs/00-plan.md) · every change made to the lab, with its rollback: [docs/changelog.md](docs/changelog.md).
+**Status:** all ten milestones (0–9) are done; this is release **v1.0** (2026-12-12). Current state: [docs/status.md](docs/status.md) · plan: [docs/00-plan.md](docs/00-plan.md) · every change made to the lab, with its rollback: [docs/changelog.md](docs/changelog.md).
 
 ## At a glance
 
@@ -170,7 +170,7 @@ Each scenario's write-up (what was planned, what Wazuh raised and when, the enri
 | 6 Investigation | [m6-investigation.md](docs/m6-investigation.md): Velociraptor answered a case from the endpoint, then found and removed leftover privileged accounts |
 | 7 Scenarios | [m7-scenarios.md](docs/m7-scenarios.md): detection gaps closed first, then the four scenarios end to end |
 | 8 Metrics | [m8-metrics.md](docs/m8-metrics.md): time to detect, respond and close per scenario; the SOC view dashboard |
-| 9 Publish | This page, the [diagrams](docs/diagrams/README.md) and a final secret scan (in progress) |
+| 9 Publish | This page, the [diagrams](docs/diagrams/README.md), the tool descriptions, the MIT license and a final secret scan with gitleaks |
 
 ## Repository layout
 
